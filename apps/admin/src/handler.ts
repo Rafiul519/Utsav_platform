@@ -1,6 +1,6 @@
 import { can } from "@utsav/shared";
 import type { Deps, Env } from "./env";
-import { html, plain, readForm, redirect, secureHeaders } from "./lib/http";
+import { html, plain, readForm, readMultipart, redirect, secureHeaders } from "./lib/http";
 import { authenticate } from "./middleware/access-auth";
 import { UUID_RE, isSameOrigin, verifyFormToken } from "./middleware/csrf-and-origin";
 import { ROUTES } from "./routes/table";
@@ -39,15 +39,18 @@ export async function handle(req: Request, env: Env, deps: Deps, requestId: stri
   if (!can(staff.role, matched.route.action)) return plain(403, "Not allowed", requestId);
 
   let form: Record<string, string> | null = null;
+  let file: Uint8Array | null = null;
   if (req.method === "POST") {
     if (!isSameOrigin(req, env.ADMIN_ORIGIN)) return plain(403, "Not allowed", requestId);
-    form = await readForm(req);
+    const multi = matched.route.upload ? await readMultipart(req) : null;
+    form = multi ? multi.fields : await readForm(req);
+    file = multi?.file ?? null;
     if (!form) return plain(400, "Bad request", requestId);
     if (!(await verifyFormToken(env.FORM_TOKEN_KEY, staff.id, form.form_token ?? "", deps.now()))) return plain(403, "Form expired. Reload the page.", requestId);
     if (!UUID_RE.test(form.idempotency_key ?? "")) return plain(400, "Bad request", requestId);
   }
 
-  const out = await matched.route.handler({ req, env, deps, staff, requestId, url, params: matched.params, form });
+  const out = await matched.route.handler({ req, env, deps, staff, requestId, url, params: matched.params, form, file });
   if ("redirect" in out) return redirect(out.redirect, requestId);
   return html(out.html, requestId, out.status ?? 200);
 }

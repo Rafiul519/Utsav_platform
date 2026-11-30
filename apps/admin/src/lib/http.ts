@@ -36,3 +36,26 @@ export async function readForm(req: Request): Promise<Record<string, string> | n
   for (const [k, v] of new URLSearchParams(text)) out[k] = v;
   return out;
 }
+
+export const MAX_UPLOAD_REQUEST_BYTES = 15 * 1024 * 1024 + 64 * 1024;
+
+/** multipart/form-data with ONE file (field "file"). Refuses by Content-Length before reading the body. */
+export async function readMultipart(req: Request): Promise<{ fields: Record<string, string>; file: Uint8Array | null } | null> {
+  const ct = req.headers.get("Content-Type") ?? "";
+  if (!ct.startsWith("multipart/form-data")) return null;
+  const len = Number(req.headers.get("Content-Length") ?? "NaN");
+  if (!Number.isFinite(len) || len > MAX_UPLOAD_REQUEST_BYTES) return null;
+  let fd: FormData;
+  try {
+    fd = await req.formData();
+  } catch {
+    return null;
+  }
+  const fields: Record<string, string> = {};
+  let file: Uint8Array | null = null;
+  for (const [k, v] of fd.entries()) {
+    if (typeof v === "string") fields[k] = v;
+    else if (k === "file") file = new Uint8Array(await (v as Blob).arrayBuffer());
+  }
+  return { fields, file };
+}

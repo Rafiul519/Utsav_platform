@@ -1,4 +1,6 @@
 import type { Role } from "@utsav/shared";
+import { inspectImage } from "./lib/image";
+import { lookupRender } from "./lib/registry";
 
 export interface Env {
   CORE_DB: D1Database;
@@ -6,6 +8,12 @@ export interface Env {
   PRIVATE: R2Bucket;
   PUBLISHED: R2Bucket;
   ADMIN_ORIGIN: string;
+  /** Public origin of Intake (api.<domain>). The preview bar posts approvals here. */
+  API_ORIGIN: string;
+  /** Public origin of Delivery (c.<domain>). Used to build the preview link shown to staff. */
+  CUSTOMER_ORIGIN: string;
+  /** Cloudflare Images binding (Decision D-01). Optional so tests can run without it. */
+  IMAGES?: unknown;
   ACCESS_TEAM_DOMAIN: string;
   ACCESS_AUD: string;
   /** Secret. Signs the hidden form token. */
@@ -33,13 +41,54 @@ export interface Deps {
   uuid: () => string;
   /** Returns the public signing keys of the Access team. `force` skips the cache. */
   jwks: (teamDomain: string, force: boolean) => Promise<JwkWithKid[]>;
+  /** Turns raw upload bytes into a WebP of at most `maxLongEdge` px, metadata removed. null = could not process. */
+  image?: ImageProcessor;
+  /** Template render function lookup. null = unknown template version. */
+  render?: (templateSlug: string, version: string) => RenderFn | null;
+  slug?: () => string;
+  token?: () => string;
 }
 
+export interface ImageProcessor {
+  encode(input: Uint8Array, maxLongEdge: number): Promise<{ bytes: Uint8Array; width: number; height: number } | null>;
+}
+
+export type RenderFn = (input: {
+  data: Record<string, unknown>;
+  media: Record<string, { displayPath: string; thumbPath: string; alt: string; width: number; height: number }>;
+  lang: "en" | "hi";
+  ctx: { siteId: string; buildTime: string; templateVersion: string };
+}) => Record<string, string>;
+
 let jwksCache: { at: number; keys: JwkWithKid[]; team: string } | null = null;
+
+/** Minimal shape of the Cloudflare Images binding we use (Decision D-01). Real behaviour is checked in staging (A-05). */
+interface ImagesBinding {
+  input(stream: ReadableStream): {
+    transform(o: { width: number; height: number; fit: "scale-down" }): {
+      output(o: { format: "image/webp"; quality?: number }): Promise<{ response(): Response }>;
+    };
+  };
+}
+
+export function cloudflareImages(binding: unknown): ImageProcessor | undefined {
+  const b = binding as ImagesBinding | undefined;
+  if (!b) return undefined;
+  return {
+    async encode(input, edge) {
+      const stream = new Response(input as BodyInit).body as ReadableStream;
+      const res = (await b.input(stream).transform({ width: edge, height: edge, fit: "scale-down" }).output({ format: "image/webp", quality: 85 })).response();
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      const info = inspectImage(bytes);
+      return info.ok ? { bytes, width: info.width, height: info.height } : null;
+    },
+  };
+}
 
 export const defaultDeps: Deps = {
   now: () => new Date(),
   uuid: () => crypto.randomUUID(),
+  render: lookupRender,
   jwks: async (team, force) => {
     if (!force && jwksCache && jwksCache.team === team && Date.now() - jwksCache.at < 60 * 60 * 1000) {
       return jwksCache.keys;

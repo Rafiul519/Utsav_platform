@@ -4,6 +4,9 @@ import type { Deps, Env, Staff } from "../env";
 import { clockLabel, formatIst } from "../lib/time";
 import { issueFormToken } from "../middleware/csrf-and-origin";
 import { dismissEnquiry, importEnquiry, createOrder, saveDetails, transitionOrder } from "../services/order.service";
+import { importLinkApprovals, recordStaffApproval } from "../services/approval.service";
+import { deleteMedia, reorderMedia, uploadMedia } from "../services/media.service";
+import { createPreview } from "../services/preview.service";
 import { hidden, page } from "../views/layout";
 
 export interface Ctx {
@@ -15,6 +18,7 @@ export interface Ctx {
   url: URL;
   params: Record<string, string>;
   form: Record<string, string> | null;
+  file: Uint8Array | null;
 }
 export type Out = { html: string; status?: number } | { redirect: string };
 
@@ -170,6 +174,8 @@ export async function orderNewPost(c: Ctx): Promise<Out> {
 }
 
 export async function orderDetail(c: Ctx): Promise<Out> {
+  // Opening an order copies any customer approval from the public database first (Architecture 13.5).
+  if (/^[A-Za-z0-9-]{1,64}$/.test(c.params.id ?? "")) await importLinkApprovals(c.env, c.params.id ?? "", c.requestId, c.deps).catch(() => undefined);
   const o = await c.env.CORE_DB.prepare(
     `SELECT o.*, c.name AS cname, c.phone_e164 AS phone, tv.manifest FROM orders o
      JOIN customers c ON c.id = o.customer_id JOIN template_versions tv ON tv.id = o.template_version_id WHERE o.id = ?`,
@@ -211,6 +217,45 @@ export async function orderDetail(c: Ctx): Promise<Out> {
     })
     .join("");
   const editable = can(c.staff.role, "orders.edit") && ["new", "collecting", "building", "in_preview"].includes(String(o.status));
+  const mediaRows = (
+    await c.env.CORE_DB.prepare("SELECT id, field_key, position, status, reject_reason FROM media WHERE order_id = ? AND status <> 'deleted' ORDER BY field_key, position")
+      .bind(o.id)
+      .all<{ id: string; field_key: string; position: number; status: string; reject_reason: string | null }>()
+  ).results;
+  const canMedia = can(c.staff.role, "media.write") && ["new", "collecting", "building"].includes(String(o.status));
+  const photoFields = manifest.fields.filter((f) => f.type === "photo" || f.type === "photos");
+  const photoBlocks = (
+    await Promise.all(
+      photoFields.map(async (f) => {
+        const items = mediaRows.filter((m) => m.field_key === f.key);
+        const list = (
+          await Promise.all(
+            items.map(
+              async (m) => `<li>${e(m.id.slice(0, 8))} <span class="badge">${e(m.status)}</span> ${e(m.reject_reason ?? "")}
+${canMedia ? `<form method="post" action="/media/${escapeAttr(m.id)}/delete">${await tok(c)}<button class="alt">Hatao</button></form>` : ""}</li>`,
+            ),
+          )
+        ).join("");
+        const up = canMedia
+          ? `<form method="post" action="/orders/${escapeAttr(o.id)}/media" enctype="multipart/form-data">${await tok(c)}<input type="hidden" name="field_key" value="${escapeAttr(f.key)}"><input type="file" name="file" accept="image/jpeg,image/png,image/webp" required><button>Upload</button></form>`
+          : "";
+        return `<h4>${e(f.label.en)} (${f.type === "photo" ? "1 photo" : "gallery"})</h4><ul>${list}</ul>${up}`;
+      }),
+    )
+  ).join("");
+  const previewAddr = await c.env.CORE_DB.prepare("SELECT slug FROM site_addresses WHERE order_id = ? AND kind='preview' AND state='active' ORDER BY created_at DESC LIMIT 1")
+    .bind(o.id)
+    .first<{ slug: string }>();
+  const previewBlock =
+    can(c.staff.role, "preview.create") && o.status === "building"
+      ? `<form method="post" action="/orders/${escapeAttr(o.id)}/preview">${await tok(c)}<input type="hidden" name="version" value="${o.version}"><button>Preview banao</button></form>`
+      : "";
+  const linkBlock = previewAddr && o.status === "in_preview" ? `<p>Preview link: <code>${e(`${c.env.CUSTOMER_ORIGIN}/${previewAddr.slug}/`)}</code></p>` : "";
+  const approvalBlock =
+    can(c.staff.role, "approval.record") && o.status === "in_preview"
+      ? `<form method="post" action="/orders/${escapeAttr(o.id)}/approval/record">${await tok(c)}<input type="hidden" name="version" value="${o.version}">
+<label>Customer ne WhatsApp par kya kaha? (zaroori)</label><textarea name="note" maxlength="500" required></textarea><button>Approval record karo</button></form>`
+      : "";
   const body = `<h2>${e(o.ref_code)} <span class="badge">${e(o.status)}</span></h2>
 <div class="card">${e(o.cname)} | ${e(maskPhone(String(o.phone), c.staff.role))} | ${e(o.lang)} | ${e(o.lifetime_days)} din | Rs ${e(o.price_amount_inr ?? "-")}<br>
 Clock: ${e(clockLabel(o.clock_started_at as string | null, c.deps.now()).text)}</div>
@@ -222,6 +267,8 @@ ${
 <p>Photos aur music ka upload agle bhag (Part B) me aayega.</p></div>`
     : ""
 }
+<div class="card"><h3>Photos</h3>${photoBlocks || "<p>Is template mein photo field nahi hai.</p>"}</div>
+${previewBlock || linkBlock || approvalBlock ? `<div class="card"><h3>Preview aur approval</h3>${previewBlock}${linkBlock}${approvalBlock}</div>` : ""}
 <div class="card"><h3>History</h3><table>${hist.map((h) => `<tr><td>${e(formatIst(h.at))}</td><td>${e(h.from_status ?? "-")} → ${e(h.to_status)}</td><td>${e(h.note ?? "")}</td></tr>`).join("")}</table></div>`;
   return { html: page({ title: String(o.ref_code), staff: c.staff, path: "/orders", body, flash: flashFrom(c.url) }) };
 }
@@ -267,3 +314,33 @@ export async function detailsPost(c: Ctx): Promise<Out> {
   return result(c, r, `/orders/${id}`, `/orders/${id}`);
 }
 
+
+export async function mediaUploadPost(c: Ctx): Promise<Out> {
+  const id = c.params.id ?? "";
+  if (!c.file) return { redirect: `/orders/${id}?m=err&e=${encodeURIComponent("File nahi mili ya bahut badi hai.")}` };
+  const r = await uploadMedia(c.env, c.staff, { orderId: id, fieldKey: c.form?.field_key ?? "", bytes: c.file }, c.requestId, c.deps);
+  return result(c, r, `/orders/${id}`, `/orders/${id}`);
+}
+
+export async function mediaDeletePost(c: Ctx): Promise<Out> {
+  const r = await deleteMedia(c.env, c.staff, c.params.id ?? "", c.requestId, c.deps);
+  return r.ok ? { redirect: `/orders/${r.value.orderId}?m=saved` } : { redirect: `/orders?m=err&e=${encodeURIComponent(r.message)}` };
+}
+
+export async function mediaReorderPost(c: Ctx): Promise<Out> {
+  const id = c.params.id ?? "";
+  const ids = (c.form?.ids ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  return result(c, await reorderMedia(c.env, c.staff, { orderId: id, fieldKey: c.form?.field_key ?? "", orderedIds: ids }, c.requestId, c.deps), `/orders/${id}`, `/orders/${id}`);
+}
+
+export async function previewPost(c: Ctx): Promise<Out> {
+  const id = c.params.id ?? "";
+  const r = await createPreview(c.env, c.staff, { orderId: id, expectedVersion: num(c.form?.version) ?? -1, idempotencyKey: c.form?.idempotency_key ?? "" }, c.requestId, c.deps);
+  return result(c, r, `/orders/${id}`, `/orders/${id}`);
+}
+
+export async function approvalRecordPost(c: Ctx): Promise<Out> {
+  const id = c.params.id ?? "";
+  const r = await recordStaffApproval(c.env, c.staff, { orderId: id, expectedVersion: num(c.form?.version) ?? -1, note: c.form?.note ?? "", idempotencyKey: c.form?.idempotency_key ?? "" }, c.requestId, c.deps);
+  return result(c, r, `/orders/${id}`, `/orders/${id}`);
+}

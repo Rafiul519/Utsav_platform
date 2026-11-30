@@ -6,6 +6,8 @@ export interface Route {
   pattern: RegExp;
   /** Deny by default: every route MUST name the action that guards it. */
   action: Action;
+  /** true = body is multipart (photo upload). */
+  upload?: boolean;
   handler: (c: p.Ctx) => Promise<p.Out>;
 }
 
@@ -22,4 +24,9 @@ export const ROUTES: Route[] = [
   { method: "GET", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})$`), action: "orders.view", handler: p.orderDetail },
   { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/details$`), action: "orders.edit", handler: p.detailsPost },
   { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/transition$`), action: "orders.transition", handler: p.transitionPost },
+  { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/media$`), action: "media.write", upload: true, handler: p.mediaUploadPost },
+  { method: "POST", pattern: new RegExp(`^/media/(?<id>${UUIDISH})/delete$`), action: "media.write", handler: p.mediaDeletePost },
+  { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/media/reorder$`), action: "media.write", handler: p.mediaReorderPost },
+  { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/preview$`), action: "preview.create", handler: p.previewPost },
+  { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/approval/record$`), action: "approval.record", handler: p.approvalRecordPost },
 ];

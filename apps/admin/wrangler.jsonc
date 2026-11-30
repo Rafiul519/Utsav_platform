@@ -14,9 +14,12 @@
   ],
   "triggers": { "crons": ["*/5 * * * *", "0 * * * *", "30 2 * * *"] },
   "vars": {
+    "API_ORIGIN": "https://api.example.com",
+    "CUSTOMER_ORIGIN": "https://c.example.com",
     "ADMIN_ORIGIN": "https://admin.example.com",
     "ACCESS_TEAM_DOMAIN": "yourteam.cloudflareaccess.com",
     "ACCESS_AUD": "REPLACE_WITH_ACCESS_APPLICATION_AUD_TAG"
-  }
+  },
+  "images": { "binding": "IMAGES" }
   // Secrets (wrangler secret put NAME): FORM_TOKEN_KEY, COOKIE_KEYS, BUILD_TOKEN
 }
