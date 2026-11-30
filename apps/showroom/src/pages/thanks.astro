@@ -1,0 +1,26 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { PLACEHOLDER } from "../lib/site";
+---
+<BaseLayout title="Thank you | Utsav" description="We have your details and will message you on WhatsApp within 5 hours." path="/thanks/" noindex>
+  <section class="sec">
+    <div class="wrap prose center">
+      <p class="over">Enquiry received</p>
+      <h1>Thank you. We have your details.</h1>
+      <p class="lead mt1">We will message you on WhatsApp within 5 hours.</p>
+      <p id="ref-line" class="small mt1" hidden>Your reference: <b id="ref-slot"></b></p>
+      <div class="card pad-lg mt2 left">
+        <h2>What happens next</h2>
+        <ol class="steps mt1">
+          <li><b>1</b>We message you on WhatsApp.</li>
+          <li><b>2</b>You send names, events and photos.</li>
+          <li><b>3</b>We show a preview, usually within 24 hours.</li>
+          <li><b>4</b>You approve, pay and share your link.</li>
+        </ol>
+      </div>
+      <p class="row mt2 center-row"><a class="btn btn-p" href="/templates/">Browse more templates</a><a class="btn btn-o" href="/">Back to home</a></p>
+      <p class="small mt2">Not heard from us? Message us on WhatsApp: <b>{PLACEHOLDER.whatsapp}</b></p>
+    </div>
+  </section>
+  <script>import "../scripts/thanks.ts";</script>
+</BaseLayout>

@@ -1,0 +1,45 @@
+/* Design tokens, defined once (UI/UX spec section 2). */
+:root {
+  --wine: #4A1118;
+  --wine2: #6B2A34;
+  --muted: #7D4650;
+  --rose: #E9A5B3;
+  --rose2: #F2B8C4;
+  --blush: #F8D7DC;
+  --cream: #FBF1F0;
+  --deep: #B83A5A;
+  --line: #F0D5DA;
+  --error: #B3261E;
+
+  --font-head: "Playfair Display", "Noto Serif Devanagari", Georgia, serif;
+  --font-body: Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+
+  --h1: 44px;
+  --h2: 30px;
+  --h3: 18px;
+  --body: 15px;
+
+  --container: 1120px;
+  --section-pad: 56px;
+  --radius: 16px;
+  --pill-h: 46px;
+  --tap: 44px;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --h1: 30px;
+    --h2: 22px;
+    --h3: 16px;
+    --section-pad: 36px;
+  }
+}
+
+/* One rule that switches every loop and entrance off (UI/UX spec section 5). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

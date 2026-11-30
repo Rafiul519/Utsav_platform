@@ -1,0 +1,30 @@
+name: Showroom rebuild
+on:
+  repository_dispatch:
+    types: [showroom-rebuild]   # sent by the Admin Worker when a post, offer, redirect or template changes
+  push:
+    branches: [main]
+    paths: ["apps/showroom/**", "categories/**", "templates/**"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - name: Build showroom
+        working-directory: apps/showroom
+        run: npx astro build
+        env:
+          PRODUCTION_BUILD: "1"
+          ADMIN_EXPORT_URL: ${{ secrets.ADMIN_EXPORT_URL }}
+          BUILD_TOKEN: ${{ secrets.BUILD_TOKEN }}
+          PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
+          PUBLIC_API_ORIGIN: ${{ vars.PUBLIC_API_ORIGIN }}
+          PUBLIC_TURNSTILE_SITEKEY: ${{ vars.PUBLIC_TURNSTILE_SITEKEY }}
+          PUBLIC_WHATSAPP_DIGITS: ${{ vars.PUBLIC_WHATSAPP_DIGITS }}
+      - name: Deploy
+        working-directory: apps/showroom
+        run: npx wrangler deploy
+        env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}" }

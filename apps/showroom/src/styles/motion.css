@@ -1,0 +1,11 @@
+/* Every animation lives here (UI/UX spec section 5). Only transform and opacity, so nothing shifts the layout. */
+@keyframes tcscr{0%{opacity:0}4%{opacity:1}30%{opacity:1}36%{opacity:0}100%{opacity:0}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes sheen{0%{transform:translateX(-160%) skewX(-20deg)}55%,100%{transform:translateX(420%) skewX(-20deg)}}
+
+.float{animation:float 5s ease-in-out infinite}
+.pop{animation:pop 600ms cubic-bezier(.2,.8,.2,1) both}
+/* Sheen: use on ONE main button per screen, never more. */
+.sheen{position:relative;overflow:hidden}
+.sheen::after{content:"";position:absolute;top:0;left:0;width:35%;height:100%;background:rgba(255,255,255,.26);animation:sheen 4s ease-in-out infinite;pointer-events:none}

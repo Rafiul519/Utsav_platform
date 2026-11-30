@@ -1,0 +1,27 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { loadCatalog } from "../lib/catalog";
+// Links to the ACTIVE launch categories come from data, never hardcoded (B-21, O-15).
+const { categories } = loadCatalog();
+---
+<BaseLayout title="Page not found | Utsav" description="We could not find that page. Try the templates, the blog or contact us." path="/404/" noindex>
+  <section class="sec">
+    <div class="wrap prose center">
+      <p class="float big-404" aria-hidden="true">404</p>
+      <h1>We can't find that page</h1>
+      <p class="lead mt1">The link may be old or mistyped. Try one of these.</p>
+      <form class="row mt2 center-row" role="search" action="/templates/" method="get">
+        <label class="sr" for="q">Search templates</label>
+        <input id="q" class="fld search" type="search" name="q" placeholder="Search templates, for example birthday" />
+        <button class="btn btn-p" type="submit">Search</button>
+      </form>
+      <p class="row mt2 center-row">
+        <a class="chip" href="/">Home</a>
+        <a class="chip" href="/templates/">All templates</a>
+        {categories.map((c) => <a class="chip" href={`/templates/${c.slug}/`}>{c.name.en}</a>)}
+        <a class="chip" href="/blog/">Blog</a>
+        <a class="chip" href="/contact/">Contact us</a>
+      </p>
+    </div>
+  </section>
+</BaseLayout>

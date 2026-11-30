@@ -1,0 +1,6 @@
+{
+  "options": [
+    { "label": "[PRESET NAME]", "days": 30, "price": 0 }
+  ],
+  "addons": []
+}

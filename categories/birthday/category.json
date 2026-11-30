@@ -1,0 +1,11 @@
+{
+  "slug": "birthday",
+  "name": { "en": "Birthday", "hi": "जन्मदिन" },
+  "intro": {
+    "en": "[CATEGORY INTRO TO BE WRITTEN BY OWNER] Birthday invitation websites with photos, countdown and music.",
+    "hi": "[श्रेणी परिचय मालिक द्वारा लिखा जाएगा]"
+  },
+  "sortOrder": 1,
+  "coverImage": "cover.webp",
+  "status": "active"
+}

@@ -1,0 +1,31 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { loadSiteContent } from "../../../lib/admin-export";
+import { article, breadcrumbs } from "../../../lib/seo";
+import { linkTargets, sanitizeBlogHtml } from "@utsav/shared";
+
+export async function getStaticPaths() {
+  const { posts } = await loadSiteContent();
+  return posts.filter((p) => p.lang === "en").map((p) => {
+    // Cleaned on save and AGAIN here at build.
+    const body = sanitizeBlogHtml(p.body);
+    // Every published article links to at least one template (R-79). The build refuses one that does not.
+    if (!linkTargets(body).some((h) => h.startsWith("/templates/"))) {
+      throw new Error(`Blog post "${p.title}" has no link to a template. Add one in the admin before publishing.`);
+    }
+    return { params: { topic: p.topic, slug: p.slug }, props: { p, body } };
+  });
+}
+const { p, body } = Astro.props;
+const path = `/blog/${p.topic}/${p.slug}/`;
+---
+<BaseLayout title={(p.seoTitle ?? p.title).slice(0, 60)} description={(p.seoDescription ?? p.excerpt).slice(0, 160)} path={path} ogImage={p.coverImage ?? undefined} jsonLd={[breadcrumbs([{ name: "Home", path: "/" }, { name: "Blog", path: "/blog/" }, { name: p.title, path }]), article({ title: p.title, path, published: p.publishedAt, author: p.authorName, image: p.coverImage })]}>
+  <article class="sec">
+    <div class="wrap prose">
+      <h1>{p.title}</h1>
+      {p.authorName && <p class="small mt1">By {p.authorName}</p>}
+      {p.coverImage && <img class="mt2" src={p.coverImage} alt={p.coverAlt} width="1200" height="630" />}
+      <div class="mt2" set:html={body} />
+    </div>
+  </article>
+</BaseLayout>

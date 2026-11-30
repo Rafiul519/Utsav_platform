@@ -1,0 +1,73 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import TemplateCard from "../components/TemplateCard.astro";
+import WhatsAppButton from "../components/WhatsAppButton.astro";
+import { loadCatalog, categoryName } from "../lib/catalog";
+import { loadSiteContent } from "../lib/admin-export";
+import { faqPage, organization, website } from "../lib/seo";
+
+const { categories, templates } = loadCatalog();
+const { offer } = await loadSiteContent();
+const popular = templates.slice(0, 4);
+const faq = [
+  { q: "How long does it take?", a: "Your preview is usually ready within 24 hours of us receiving all your details and photos." },
+  { q: "When do I pay?", a: "Only after you approve the preview." },
+  { q: "Can I ask for changes?", a: "Yes. Changes are free for as long as your page is online, and each one is done within 24 hours." },
+  { q: "Is my page private?", a: "Yes. Your page has a long private link. It appears on Google only if you ask us to." },
+];
+---
+<BaseLayout title="Utsav: private websites for your celebrations" description="Beautiful private websites for birthdays, anniversaries and baby welcomes. See a preview first, pay only after you approve. English and Hindi." path="/" nav="home" offer={offer} jsonLd={[organization(), website(), faqPage(faq)]}>
+  <section class="sec">
+    <div class="wrap center">
+      <div class="over">Celebration websites</div>
+      <h1>Your celebration, on one beautiful page</h1>
+      <p class="lead mt1">We build it for you. You share one private link with family and friends.</p>
+      <p class="mt2"><a class="btn btn-p sheen" href="/templates/">See templates</a></p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <h2>Choose an occasion</h2>
+      <div class="grid3 mt2">
+        {categories.map((c) => <a class="tile" href={`/templates/${c.slug}/`}><span>{c.name.en}</span><span aria-hidden="true">→</span></a>)}
+      </div>
+      {categories.length === 0 && <p class="empty">Occasions are coming soon. <a class="link" href="/templates/">See all templates</a></p>}
+    </div>
+  </section>
+
+  <section class="sec" id="how">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <ol class="steps mt2">
+        <li><b>1</b>Pick a template and send your name and WhatsApp number.</li>
+        <li><b>2</b>We message you. You send names, events and photos.</li>
+        <li><b>3</b>We show a preview, usually within 24 hours.</li>
+        <li><b>4</b>You approve, pay and share your link.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <h2>Popular templates</h2>
+      {popular.length > 0 ? (
+        <div class="grid4 mt2">
+          {popular.map((t, i) => <TemplateCard name={t.manifest.name.en} category={categoryName(t.category)} href={`/templates/${t.category}/${t.slug}/`} tone={t.tone} stagger={(i % 2) as 0 | 1} startingPrice={t.startingPrice} />)}
+        </div>
+      ) : (
+        <p class="empty mt2">Templates are coming soon. <a class="link" href="/enquiry/">Tell us what you need</a>.</p>
+      )}
+    </div>
+  </section>
+
+  <section class="sec" id="faq">
+    <div class="wrap prose">
+      <h2>Questions and answers</h2>
+      <div class="mt2">
+        {faq.map((x) => <details class="faq"><summary>{x.q}</summary><p>{x.a}</p></details>)}
+      </div>
+      <p class="mt2"><WhatsAppButton /></p>
+    </div>
+  </section>
+</BaseLayout>

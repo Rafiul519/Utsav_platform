@@ -1,0 +1,17 @@
+---
+// Built into the page at rebuild time, so it cannot fail to load. A small script hides it after its end date.
+import { activeOffer, type ExportOffer } from "../lib/admin-export";
+interface Props { offer?: ExportOffer | null }
+const offer = activeOffer(Astro.props.offer ?? null);
+---
+{offer && (
+  <div class="offer" data-valid-till={`${offer.validTill}T23:59:59+05:30`}>
+    <strong>{offer.title}</strong> {offer.details}
+  </div>
+)}
+<script>
+  document.querySelectorAll<HTMLElement>(".offer[data-valid-till]").forEach((el) => {
+    const end = Date.parse(el.dataset.validTill ?? "");
+    if (!Number.isNaN(end) && Date.now() > end) el.hidden = true;
+  });
+</script>

@@ -1,0 +1,20 @@
+name: Deploy staging
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      # Receivers before senders: intake and delivery first, admin after, showroom last.
+      - name: Deploy intake
+        run: npx wrangler deploy --config apps/intake/wrangler.jsonc --env staging
+        env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}" }
+      - name: Deploy delivery
+        run: npx wrangler deploy --config apps/delivery/wrangler.jsonc --env staging
+        env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}" }
+      # TODO: staging migrations, admin deploy, showroom build + deploy, e2e (needs apps/admin).

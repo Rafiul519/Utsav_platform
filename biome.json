@@ -1,0 +1,13 @@
+{
+  "$schema": "https://biomejs.dev/schemas/latest/schema.json",
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true,
+      "security": { "noDangerouslySetInnerHtml": "error" },
+      "suspicious": { "noGlobalEval": "error" }
+    }
+  },
+  "files": { "ignore": ["dist", "node_modules", ".wrangler", ".astro"] }
+}

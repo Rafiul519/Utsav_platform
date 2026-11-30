@@ -1,0 +1,4 @@
+# Copy to .dev.vars (per app folder) and fill in. NEVER commit real values.
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+COOKIE_KEYS=dev-current-key-change-me,dev-previous-key-change-me
+BUILD_TOKEN=dev-build-token

@@ -1,0 +1,25 @@
+{
+  "slug": "ref-test",
+  "name": { "en": "Reference test", "hi": "संदर्भ परीक्षण" },
+  "category": "birthday",
+  "version": "1.0.0",
+  "languages": ["en", "hi"],
+  "platformApi": 1,
+  "fields": [
+    { "key": "title", "type": "text", "label": { "en": "Title", "hi": "शीर्षक" }, "required": true, "maxLength": 80, "checklistLine": "Names" },
+    { "key": "message", "type": "textarea", "label": { "en": "Message", "hi": "संदेश" }, "required": true, "maxLength": 600, "checklistLine": "Message" },
+    { "key": "eventDate", "type": "date", "label": { "en": "Event date", "hi": "कार्यक्रम की तारीख" }, "required": true, "checklistLine": "Date and time" },
+    { "key": "eventTime", "type": "time", "label": { "en": "Event time", "hi": "समय" }, "required": false, "checklistLine": "Date and time" },
+    { "key": "style", "type": "choice", "label": { "en": "Style", "hi": "शैली" }, "required": true, "options": ["classic", "modern"], "checklistLine": "Style" },
+    { "key": "hero", "type": "photo", "label": { "en": "Main photo", "hi": "मुख्य फोटो" }, "required": true, "checklistLine": "Photos" },
+    { "key": "gallery", "type": "photos", "label": { "en": "Gallery", "hi": "गैलरी" }, "required": false, "min": 0, "max": 30, "checklistLine": "Photos" },
+    { "key": "song", "type": "music", "label": { "en": "Music", "hi": "संगीत" }, "required": false, "checklistLine": "Music" }
+  ],
+  "features": { "passwordAllowed": true, "music": true, "countdown": true, "languageSwitch": false },
+  "media": { "photoMin": 1, "photoMax": 30, "shapeHint": "portrait or square", "musicTracks": ["soft-piano"] },
+  "themes": ["rose"],
+  "whatsappChecklist": {
+    "en": "Please send: names, message, event date and time, style (classic or modern), a main photo and gallery photos.",
+    "hi": "कृपया भेजें: नाम, संदेश, तारीख और समय, शैली, मुख्य फोटो और गैलरी की फोटो।"
+  }
+}

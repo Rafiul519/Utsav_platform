@@ -1,0 +1,29 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import TemplateCard from "../../../components/TemplateCard.astro";
+import { loadCatalog, templatesIn } from "../../../lib/catalog";
+import { breadcrumbs } from "../../../lib/seo";
+
+export function getStaticPaths() {
+  return loadCatalog().categories.map((c) => ({ params: { occasion: c.slug }, props: { category: c } }));
+}
+const { category } = Astro.props;
+const list = templatesIn(category.slug);
+const path = `/templates/${category.slug}/`;
+const title = `${category.name.en} website templates | Utsav`;
+---
+<BaseLayout title={title} description={category.intro.en.slice(0, 160)} path={path} nav="occasions" jsonLd={[breadcrumbs([{ name: "Home", path: "/" }, { name: "Templates", path: "/templates/" }, { name: category.name.en, path }])]}>
+  <section class="sec">
+    <div class="wrap">
+      <h1>{category.name.en} templates</h1>
+      <p class="lead mt1">{category.intro.en}</p>
+      {list.length > 0 ? (
+        <div class="grid4 mt2">
+          {list.map((t, i) => <TemplateCard name={t.manifest.name.en} category={category.name.en} href={`${path}${t.slug}/`} tone={t.tone} stagger={(i % 2) as 0 | 1} startingPrice={t.startingPrice} />)}
+        </div>
+      ) : (
+        <div class="empty mt2"><p>No {category.name.en.toLowerCase()} templates yet.</p><p class="mt1"><a class="link" href="/templates/">See all templates</a></p></div>
+      )}
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,35 @@
+---
+import { PLACEHOLDER } from "../lib/site";
+interface Props {
+  name: string;
+  category: string;
+  href: string;
+  names?: string; // fictional names shown on the mini phone
+  tone?: string;
+  badge?: string;
+  stagger?: 0 | 1;
+  startingPrice?: number | null;
+  lang?: "en" | "hi";
+}
+const { name, category, href, names = "Aarav & Meera", tone = "rose", badge = "", stagger = 0, startingPrice = null, lang = "en" } = Astro.props;
+const initials = names.split("&").map((x) => x.trim().charAt(0)).join(" & ");
+const from = lang === "hi" ? "शुरुआती कीमत" : "Starting from";
+const price = startingPrice ? `₹${startingPrice.toLocaleString("en-IN")}` : `₹${PLACEHOLDER.price}`;
+---
+<a class={`tc lift tone-${tone} ${stagger ? "s1" : ""}`} href={href} lang={lang}>
+  <div class="tc-stage">
+    {badge && <span class={`tc-badge ${badge === "Offer" ? "offer-b" : ""}`}>{badge}</span>}
+    <div class="tc-phone" aria-hidden="true">
+      <div class="tc-screen">
+        <div class="tc-scr"><div class="tc-cover"><div class="tc-ini">{initials}</div></div><div class="tc-names">{names}</div><div class="tc-bar"></div></div>
+        <div class="tc-scr"><div class="tc-pad"><div>Events</div><div class="tc-blk"></div><div class="tc-blk"></div><div class="tc-blk"></div></div></div>
+        <div class="tc-scr"><div class="tc-pad"><div>Gallery</div><div class="tc-blk"></div><div class="tc-blk"></div></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="tc-body">
+    <div class="tc-cat">{category}</div>
+    <div class="tc-name">{name}</div>
+    <div class="tc-price">{from} {price}</div>
+  </div>
+</a>

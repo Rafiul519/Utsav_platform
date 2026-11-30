@@ -1,0 +1,27 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import TemplateCard from "../../components/TemplateCard.astro";
+import { loadCatalog, categoryName } from "../../lib/catalog";
+import { loadSiteContent } from "../../lib/admin-export";
+import { breadcrumbs } from "../../lib/seo";
+const { categories, templates } = loadCatalog();
+const { offer } = await loadSiteContent();
+---
+<BaseLayout title="All celebration website templates | Utsav" description="Browse every Utsav template for birthdays, anniversaries and baby welcomes. Open a live demo, then ask us to build yours." path="/templates/" nav="templates" offer={offer} jsonLd={[breadcrumbs([{ name: "Home", path: "/" }, { name: "Templates", path: "/templates/" }])]}>
+  <section class="sec">
+    <div class="wrap">
+      <h1>Templates</h1>
+      <p class="lead mt1">Pick a look you love. We fill in your names, dates and photos.</p>
+      <p class="mt2 row">
+        {categories.map((c) => <a class="chip" href={`/templates/${c.slug}/`}>{c.name.en}</a>)}
+      </p>
+      {templates.length > 0 ? (
+        <div class="grid4 mt2" id="template-list">
+          {templates.map((t, i) => <TemplateCard name={t.manifest.name.en} category={categoryName(t.category)} href={`/templates/${t.category}/${t.slug}/`} tone={t.tone} stagger={(i % 2) as 0 | 1} startingPrice={t.startingPrice} />)}
+        </div>
+      ) : (
+        <div class="empty mt2"><p>No templates to show yet.</p><p class="mt1"><a class="link" href="/enquiry/">Tell us what you need</a></p></div>
+      )}
+    </div>
+  </section>
+</BaseLayout>

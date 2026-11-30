@@ -1,0 +1,30 @@
+---
+import { SITE } from "../lib/site";
+---
+<div class="hdr-desktop">
+  <div class="top-note">Preview first. Pay only after you approve.</div>
+  <header class="site-header">
+    <div class="wrap bar">
+      <a class="logo" href="/">Utsav</a>
+      <nav class="nav" aria-label="Main">
+        <a href="/templates/">Templates</a>
+        <a href="/blog/">Blog</a>
+        <a href="/how-it-works/">How it works</a>
+        <a href="/faq/">FAQ</a>
+        <details class="more">
+          <summary>More ▾</summary>
+          <div class="menu">
+            <a href="/about/">About</a>
+            <a href="/pricing/">Price guide</a>
+            <a href="/contact/">Contact</a>
+          </div>
+        </details>
+      </nav>
+      <div class="row">
+        {/* Hindi switch exists only when the Phase 7 flag is on */}
+        {SITE.enableHi && <a class="btn btn-o btn-s" href="/hi/" lang="hi">हिन्दी</a>}
+        <a class="btn btn-p btn-s" href="/enquiry/">Build this with us</a>
+      </div>
+    </div>
+  </header>
+</div>

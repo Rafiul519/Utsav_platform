@@ -1,0 +1,59 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import WhatsAppButton from "../components/WhatsAppButton.astro";
+import { loadCatalog, categoryName } from "../lib/catalog";
+import { PLACEHOLDER, SITE } from "../lib/site";
+const { templates } = loadCatalog();
+const map = Object.fromEntries(templates.map((t) => [t.slug, { name: t.manifest.name.en, category: categoryName(t.category) }]));
+---
+<BaseLayout title="Build this with us | Utsav" description="Share your name and WhatsApp number. Our team will message you to collect the details for your celebration page." path="/enquiry/" noindex>
+  <section class="sec">
+    <div class="wrap grid2">
+      <div>
+        <div class="over">Enquiry</div>
+        <h1>Let us build your page</h1>
+        <p class="lead mt1">Share your name and WhatsApp number. Our team will message you to collect the details.</p>
+        <div id="chosen" class="card mt2" hidden>
+          <p class="small">You chose</p>
+          <h3 class="chosen-name"></h3>
+          <p class="small chosen-cat"></p>
+          <a class="link small" href="/templates/">Change</a>
+        </div>
+        <h2 class="mt3">What happens next</h2>
+        <ol class="steps mt1">
+          <li><b>1</b>We message you on WhatsApp.</li>
+          <li><b>2</b>You send names, events and photos.</li>
+          <li><b>3</b>We show a preview, usually within 24 hours.</li>
+          <li><b>4</b>You approve, pay and share your link.</li>
+        </ol>
+      </div>
+      <div>
+        {/* Works without JavaScript: a plain post to the intake API, which redirects (303) to /thanks/. */}
+        <form id="enquiry-form" class="card pad-lg" method="post" action={`${SITE.apiOrigin}/v1/enquiries`} data-api={SITE.apiOrigin} data-templates={JSON.stringify(map)} data-consent-version={SITE.consentVersion} novalidate>
+          <input id="t" type="hidden" name="template" value="general" />
+          <input type="hidden" name="consentVersion" value={SITE.consentVersion} />
+          <label class="l" for="n">Your name</label>
+          <input id="n" class="fld" type="text" name="name" placeholder="Priya Sharma" autocomplete="name" maxlength="80" required aria-describedby="n-err" />
+          <p id="n-err" class="field-error" role="alert"></p>
+          <label class="l" for="w">WhatsApp number</label>
+          <input id="w" class="fld" type="tel" name="phone" placeholder="98765 43210" autocomplete="tel" inputmode="tel" required aria-describedby="w-err" />
+          <p id="w-err" class="field-error" role="alert"></p>
+          <label class="consent" for="c"><input id="c" type="checkbox" name="consent" aria-describedby="c-err" required />I allow the team to contact me on WhatsApp about this order.</label>
+          <p id="c-err" class="field-error" role="alert"></p>
+          {/* Honeypot: hidden from people, bots fill it. */}
+          <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off" /></label></div>
+          {SITE.turnstileSiteKey && <div class="cf-turnstile mt1" data-sitekey={SITE.turnstileSiteKey}></div>}
+          <button class="btn btn-p sheen btn-block" type="submit">Send enquiry</button>
+          <p id="form-error" class="form-error" role="alert"></p>
+          <p class="small center mt1">or <WhatsAppButton label="chat on WhatsApp now" /></p>
+        </form>
+        <div class="note mt2">
+          <h3>Our privacy promise</h3>
+          <p class="small">We use your number only to talk about your order. Your page is private by default and appears on Google only if you ask. {PLACEHOLDER.privacy}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  {SITE.turnstileSiteKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+  <script>import "../scripts/enquiry.ts";</script>
+</BaseLayout>

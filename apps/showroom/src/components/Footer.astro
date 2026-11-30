@@ -1,0 +1,43 @@
+---
+import { loadCatalog } from "../lib/catalog";
+import { PLACEHOLDER } from "../lib/site";
+// Category links come from the data, never hardcoded (B-21, O-15).
+const { categories } = loadCatalog();
+---
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="ft-grid">
+      <div>
+        <div class="ft-brand">Utsav</div>
+        <p>Beautiful private websites for your celebrations. English and हिन्दी.</p>
+      </div>
+      <div>
+        <h2>Occasions</h2>
+        {categories.length === 0 && <a href="/templates/">All templates</a>}
+        {categories.map((c) => <a href={`/templates/${c.slug}/`}>{c.name.en}</a>)}
+      </div>
+      <div>
+        <h2>Platform</h2>
+        <a href="/how-it-works/">How it works</a>
+        <a href="/templates/">Templates</a>
+        <a href="/pricing/">Price guide</a>
+      </div>
+      <div>
+        <h2>Legal</h2>
+        <a href="/terms/">Terms of service</a>
+        <a href="/privacy/">Privacy policy</a>
+      </div>
+      <div>
+        <h2>Help</h2>
+        <a href="/contact/">Contact us</a>
+        <a href="/faq/">FAQ</a>
+        <a href="/about/">About us</a>
+        <a href="/blog/">Blog</a>
+      </div>
+    </div>
+    <div class="ft-base">
+      <span>© 2026 {PLACEHOLDER.businessName}. All rights reserved.</span>
+      <span>{PLACEHOLDER.address}</span>
+    </div>
+  </div>
+</footer>

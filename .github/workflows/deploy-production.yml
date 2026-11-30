@@ -1,0 +1,15 @@
+name: Deploy production
+on:
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production   # set "required reviewers" on this environment = Owner approval
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm test
+      # TODO: production migrations, deploy with a release ID, canary smoke test, automatic rollback.
+      - run: echo "Production deploy steps are not written yet (needs apps/admin and the release runbook)."

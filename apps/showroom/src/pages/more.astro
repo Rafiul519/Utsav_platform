@@ -1,0 +1,23 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { loadCatalog } from "../lib/catalog";
+const { categories } = loadCatalog();
+---
+<BaseLayout title="More | Utsav" description="Help, price guide, blog and legal pages for Utsav." path="/more/" nav="more" noindex>
+  <section class="sec">
+    <div class="wrap prose">
+      <h1>More</h1>
+      <ul class="steps mt2 menu-list">
+        {categories.map((c) => <li><a class="link" href={`/templates/${c.slug}/`}>{c.name.en} templates</a></li>)}
+        <li><a class="link" href="/how-it-works/">How it works</a></li>
+        <li><a class="link" href="/pricing/">Price guide</a></li>
+        <li><a class="link" href="/faq/">FAQ</a></li>
+        <li><a class="link" href="/blog/">Blog</a></li>
+        <li><a class="link" href="/about/">About</a></li>
+        <li><a class="link" href="/contact/">Contact</a></li>
+        <li><a class="link" href="/privacy/">Privacy policy</a></li>
+        <li><a class="link" href="/terms/">Terms of service</a></li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

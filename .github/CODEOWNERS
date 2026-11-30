@@ -1,0 +1,5 @@
+# Replace @OWNER with the GitHub usernames of both Owners.
+/packages/shared/src/security/ @OWNER
+/apps/admin/ @OWNER
+/migrations/ @OWNER
+/.github/ @OWNER

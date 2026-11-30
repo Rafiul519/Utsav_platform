@@ -1,0 +1,21 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { loadSiteContent } from "../../lib/admin-export";
+import { breadcrumbs } from "../../lib/seo";
+const { posts } = await loadSiteContent();
+const en = posts.filter((p) => p.lang === "en").sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+---
+<BaseLayout title="Blog | Utsav" description="Ideas and guides for birthdays, anniversaries and baby welcomes, with templates you can use." path="/blog/" jsonLd={[breadcrumbs([{ name: "Home", path: "/" }, { name: "Blog", path: "/blog/" }])]}>
+  <section class="sec">
+    <div class="wrap">
+      <h1>Blog</h1>
+      {en.length > 0 ? (
+        <div class="grid3 mt2">
+          {en.map((p) => <a class="card lift pad-lg" href={`/blog/${p.topic}/${p.slug}/`}><h3>{p.title}</h3><p class="small mt1">{p.excerpt}</p></a>)}
+        </div>
+      ) : (
+        <div class="empty mt2"><p>No articles yet.</p><p class="mt1"><a class="link" href="/templates/">See all templates</a></p></div>
+      )}
+    </div>
+  </section>
+</BaseLayout>

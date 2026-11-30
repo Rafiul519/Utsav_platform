@@ -1,0 +1,11 @@
+{
+  "slug": "baby",
+  "name": { "en": "Baby welcome", "hi": "शिशु स्वागत" },
+  "intro": {
+    "en": "[CATEGORY INTRO TO BE WRITTEN BY OWNER] Welcome-baby and naming ceremony websites.",
+    "hi": "[श्रेणी परिचय मालिक द्वारा लिखा जाएगा]"
+  },
+  "sortOrder": 3,
+  "coverImage": "cover.webp",
+  "status": "active"
+}
