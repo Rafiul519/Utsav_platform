@@ -2,8 +2,11 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { loadSiteContent } from "../../lib/admin-export";
 import { breadcrumbs } from "../../lib/seo";
+
 const { posts } = await loadSiteContent();
-const en = posts.filter((p) => p.lang === "en").sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+const en = posts
+  .filter((p) => p.lang === "en")
+  .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 ---
 <BaseLayout title="Blog | Utsav" description="Ideas and guides for birthdays, anniversaries and baby welcomes, with templates you can use." path="/blog/" jsonLd={[breadcrumbs([{ name: "Home", path: "/" }, { name: "Blog", path: "/blog/" }])]}>
   <section class="sec">

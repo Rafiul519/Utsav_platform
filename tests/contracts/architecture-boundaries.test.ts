@@ -50,7 +50,10 @@ describe("architecture boundaries", () => {
   });
 
   it("Showroom and shared code have no database or bucket bindings and no secrets", () => {
-    for (const dir of [join(ROOT, "apps", "showroom", "src"), join(ROOT, "packages", "shared", "src")]) {
+    for (const dir of [
+      join(ROOT, "apps", "showroom", "src"),
+      join(ROOT, "packages", "shared", "src"),
+    ]) {
       for (const f of walk(dir)) {
         expect(read(f), f).not.toMatch(/\b(D1Database|R2Bucket|CORE_DB|INTAKE_DB)\b/);
       }

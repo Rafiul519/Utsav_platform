@@ -25,7 +25,12 @@ export function scrubMessage(m: string): string {
  *  - template page error: { t, s, m, p, ua }   -> client_errors   (sampled at 10 percent)
  *  - showroom problem:    { area, code, path, statusCode?, browserFamily? } -> problem_reports (not sampled, hourly cap)
  */
-export async function clientErrorsHandler(req: Request, env: Env, requestId: string, deps: Deps): Promise<Response> {
+export async function clientErrorsHandler(
+  req: Request,
+  env: Env,
+  requestId: string,
+  deps: Deps,
+): Promise<Response> {
   const done = () => new Response(null, { status: 204, headers: { "X-Request-Id": requestId } });
   try {
     if (!(await withinLimit(env.RL_CLIENT_ERRORS, "cerr", clientIp(req)))) return done();
@@ -43,7 +48,9 @@ export async function clientErrorsHandler(req: Request, env: Env, requestId: str
 
     const problem = problemReportSchema.safeParse(json);
     if (problem.success) {
-      const c = await env.INTAKE_DB.prepare("SELECT COUNT(*) AS n FROM problem_reports WHERE received_at > ?")
+      const c = await env.INTAKE_DB.prepare(
+        "SELECT COUNT(*) AS n FROM problem_reports WHERE received_at > ?",
+      )
         .bind(hourAgo)
         .first<{ n: number }>();
       if ((c?.n ?? 0) >= MAX_PROBLEM_REPORTS_PER_HOUR) return done();
@@ -51,7 +58,15 @@ export async function clientErrorsHandler(req: Request, env: Env, requestId: str
       await env.INTAKE_DB.prepare(
         "INSERT INTO problem_reports (id, received_at, area, code, path, status_code, browser_family) VALUES (?, ?, ?, ?, ?, ?, ?)",
       )
-        .bind(deps.uuid(), nowIso, p.area, scrubMessage(p.code), p.path, p.statusCode ?? null, p.browserFamily ?? "")
+        .bind(
+          deps.uuid(),
+          nowIso,
+          p.area,
+          scrubMessage(p.code),
+          p.path,
+          p.statusCode ?? null,
+          p.browserFamily ?? "",
+        )
         .run();
       return done();
     }

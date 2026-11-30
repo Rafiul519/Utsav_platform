@@ -4,7 +4,7 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: production   # set "required reviewers" on this environment = Owner approval
+    environment: production # set "required reviewers" on this environment = Owner approval
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

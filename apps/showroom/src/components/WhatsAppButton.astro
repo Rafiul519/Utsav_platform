@@ -1,8 +1,15 @@
 ---
 import { whatsappHref } from "../lib/site";
-interface Props { text?: string; label?: string; reference?: string }
+
+interface Props {
+  text?: string;
+  label?: string;
+  reference?: string;
+}
 const { label = "Chat on WhatsApp", reference } = Astro.props;
-const text = Astro.props.text ?? (reference ? `Hello, I am interested in this template. Ref ${reference}` : undefined);
+const text =
+  Astro.props.text ??
+  (reference ? `Hello, I am interested in this template. Ref ${reference}` : undefined);
 const href = whatsappHref(text);
 const external = href.startsWith("https://");
 ---

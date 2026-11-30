@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { loadCatalog } from "../lib/catalog";
+
 const { categories } = loadCatalog();
 ---
 <BaseLayout title="More | Utsav" description="Help, price guide, blog and legal pages for Utsav." path="/more/" nav="more" noindex>

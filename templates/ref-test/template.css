@@ -1,6 +1,32 @@
-body{margin:0;font-family:Inter,"Noto Sans Devanagari",sans-serif;background:#FBF1F0;color:#6B2A34;line-height:1.7}
-html[lang="hi"] body{line-height:1.8}
-main{max-width:640px;margin:0 auto;padding:24px 20px}
-h1{font-family:"Playfair Display","Noto Serif Devanagari",serif;color:#4A1118;font-weight:500}
-img{max-width:100%;height:auto;border-radius:16px}
-.gallery{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+body {
+  margin: 0;
+  font-family: Inter, "Noto Sans Devanagari", sans-serif;
+  background: #fbf1f0;
+  color: #6b2a34;
+  line-height: 1.7;
+}
+html[lang="hi"] body {
+  line-height: 1.8;
+}
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+h1 {
+  font-family: "Playfair Display", "Noto Serif Devanagari", serif;
+  color: #4a1118;
+  font-weight: 500;
+}
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 16px;
+}
+.gallery {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}

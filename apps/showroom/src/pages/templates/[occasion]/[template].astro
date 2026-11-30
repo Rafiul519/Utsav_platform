@@ -1,12 +1,15 @@
 ---
-import BaseLayout from "../../../layouts/BaseLayout.astro";
 import WhatsAppButton from "../../../components/WhatsAppButton.astro";
-import { loadCatalog, categoryName, verifiedOptions } from "../../../lib/catalog";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { categoryName, loadCatalog, verifiedOptions } from "../../../lib/catalog";
 import { breadcrumbs, productWithOffer } from "../../../lib/seo";
 import { PLACEHOLDER } from "../../../lib/site";
 
 export function getStaticPaths() {
-  return loadCatalog().templates.map((t) => ({ params: { occasion: t.category, template: t.slug }, props: { t } }));
+  return loadCatalog().templates.map((t) => ({
+    params: { occasion: t.category, template: t.slug },
+    props: { t },
+  }));
 }
 const { t } = Astro.props;
 const cat = categoryName(t.category);
@@ -14,7 +17,14 @@ const path = `/templates/${t.category}/${t.slug}/`;
 const name = t.manifest.name.en;
 const options = verifiedOptions(t.pricing.options);
 const product = productWithOffer({ name, path, prices: options.map((o) => o.price) });
-const ldBlocks = [breadcrumbs([{ name: "Home", path: "/" }, { name: "Templates", path: "/templates/" }, { name: cat, path: `/templates/${t.category}/` }, { name, path }])];
+const ldBlocks = [
+  breadcrumbs([
+    { name: "Home", path: "/" },
+    { name: "Templates", path: "/templates/" },
+    { name: cat, path: `/templates/${t.category}/` },
+    { name, path },
+  ]),
+];
 if (product) ldBlocks.push(product); // price schema only for a verified guide price
 ---
 <BaseLayout title={`${name} ${cat} website | Utsav`} description={`${name}: a ${cat.toLowerCase()} celebration website in English and Hindi. See the live demo, then ask us to build yours.`.slice(0, 160)} path={path} nav="templates" jsonLd={ldBlocks}>

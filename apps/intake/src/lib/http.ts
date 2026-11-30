@@ -16,11 +16,17 @@ const STATUS: Record<ErrorCode, number> = {
 /** One error shape everywhere: { error: { code, message, requestId } } (Design 7.1). */
 export function errorResponse(code: ErrorCode, message: string, requestId: string): Response {
   const body: ApiErrorBody = { error: { code, message, requestId } };
-  return Response.json(body, { status: STATUS[code], headers: { "X-Request-Id": requestId, "Cache-Control": "no-store" } });
+  return Response.json(body, {
+    status: STATUS[code],
+    headers: { "X-Request-Id": requestId, "Cache-Control": "no-store" },
+  });
 }
 
 export function jsonResponse(body: unknown, status: number, requestId: string): Response {
-  return Response.json(body, { status, headers: { "X-Request-Id": requestId, "Cache-Control": "no-store" } });
+  return Response.json(body, {
+    status,
+    headers: { "X-Request-Id": requestId, "Cache-Control": "no-store" },
+  });
 }
 
 /** Reads the body as text but refuses anything larger than `max` bytes. Returns null when too large. */

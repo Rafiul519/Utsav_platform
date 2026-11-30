@@ -4,16 +4,16 @@ Ek repository, chaar Workers (showroom, intake, delivery, admin), shared code, t
 
 ## Abhi kya bana hai (status)
 
-| Hissa | Status | Kaise check hua |
-| --- | --- | --- |
-| `packages/shared` (types, Zod schemas, escape, permissions, state machine, crypto, logger, blog sanitiser) | Bana | Tests pass + typecheck clean |
-| `migrations/core` 0001-0004 (23 tables), `migrations/intake` 0001-0002 (5 tables) | Bane | Asli SQLite mein chalaye, table count sahi |
-| `categories/` (3 example), `templates/ref-test` | Bane | Template contract test pass |
-| `apps/intake` | Bana | 18 integration tests (asli migrations par) |
-| `apps/delivery` | Bana | 19 negative/security tests |
-| `apps/showroom` (Astro) | Likha hai, **build nahi chala** | Sirf data/SEO helper tests. `astro build` abhi nahi chala |
-| `apps/admin` | **Abhi nahi bana** | - |
-| `.github/workflows` | Skeleton | Deploy steps adhoore (TODO likha hai) |
+| Hissa                                                                                                      | Status                          | Kaise check hua                                           |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------- | --------------------------------------------------------- |
+| `packages/shared` (types, Zod schemas, escape, permissions, state machine, crypto, logger, blog sanitiser) | Bana                            | Tests pass + typecheck clean                              |
+| `migrations/core` 0001-0004 (23 tables), `migrations/intake` 0001-0002 (5 tables)                          | Bane                            | Asli SQLite mein chalaye, table count sahi                |
+| `categories/` (3 example), `templates/ref-test`                                                            | Bane                            | Template contract test pass                               |
+| `apps/intake`                                                                                              | Bana                            | 18 integration tests (asli migrations par)                |
+| `apps/delivery`                                                                                            | Bana                            | 19 negative/security tests                                |
+| `apps/showroom` (Astro)                                                                                    | Likha hai, **build nahi chala** | Sirf data/SEO helper tests. `astro build` abhi nahi chala |
+| `apps/admin`                                                                                               | **Abhi nahi bana**              | -                                                         |
+| `.github/workflows`                                                                                        | Skeleton                        | Deploy steps adhoore (TODO likha hai)                     |
 
 ## Pehli baar chalana (Codespaces / Termux)
 

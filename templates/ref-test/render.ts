@@ -3,7 +3,10 @@ import { escapeAttr, escapeHtml } from "@utsav/shared";
 export interface RenderInput {
   data: Record<string, unknown>;
   /** Ready media keyed by media id, with paths inside the snapshot (for example m/<id>-display.webp). */
-  media: Record<string, { displayPath: string; thumbPath: string; alt: string; width: number; height: number }>;
+  media: Record<
+    string,
+    { displayPath: string; thumbPath: string; alt: string; width: number; height: number }
+  >;
   lang: "en" | "hi";
   ctx: { siteId: string; buildTime: string; templateVersion: string };
 }

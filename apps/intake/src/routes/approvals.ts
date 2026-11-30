@@ -11,13 +11,23 @@ const STATE: Record<Decision, string> = { approve: "approved", changes: "changes
  * The token is looked up by its SHA-256 only. Unknown, unused and revoked tokens all give the same 404,
  * so tokens cannot be probed. Expired gives 410. Repeating the same decision gives 200 again.
  */
-export async function approvalHandler(req: Request, env: Env, requestId: string, deps: Deps): Promise<Response> {
+export async function approvalHandler(
+  req: Request,
+  env: Env,
+  requestId: string,
+  deps: Deps,
+): Promise<Response> {
   if (!(await withinLimit(env.RL_APPROVALS, "apr", clientIp(req)))) {
-    return errorResponse("rate_limited", "Too many tries. Please wait a minute and try again.", requestId);
+    return errorResponse(
+      "rate_limited",
+      "Too many tries. Please wait a minute and try again.",
+      requestId,
+    );
   }
 
   const text = await readCappedText(req);
-  if (text === null) return errorResponse("validation_failed", "That request is too large.", requestId);
+  if (text === null)
+    return errorResponse("validation_failed", "That request is too large.", requestId);
 
   let json: unknown;
   try {
@@ -51,7 +61,8 @@ export async function approvalHandler(req: Request, env: Env, requestId: string,
     .first<{ decision: Decision }>();
 
   if (previous) {
-    if (previous.decision === decision) return jsonResponse({ ok: true, state: STATE[decision] }, 200, requestId);
+    if (previous.decision === decision)
+      return jsonResponse({ ok: true, state: STATE[decision] }, 200, requestId);
     return errorResponse(
       "conflict",
       "We already have a different answer for this preview. Please message us on WhatsApp.",
@@ -59,7 +70,9 @@ export async function approvalHandler(req: Request, env: Env, requestId: string,
     );
   }
 
-  await env.INTAKE_DB.prepare("INSERT INTO approvals (id, token_id, decision, note, at) VALUES (?, ?, ?, ?, ?)")
+  await env.INTAKE_DB.prepare(
+    "INSERT INTO approvals (id, token_id, decision, note, at) VALUES (?, ?, ?, ?, ?)",
+  )
     .bind(deps.uuid(), row.id, decision, note ?? null, isoUtc(now))
     .run();
 

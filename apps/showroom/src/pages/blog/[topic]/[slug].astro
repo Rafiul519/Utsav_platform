@@ -1,20 +1,24 @@
 ---
+import { linkTargets, sanitizeBlogHtml } from "@utsav/shared";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import { loadSiteContent } from "../../../lib/admin-export";
 import { article, breadcrumbs } from "../../../lib/seo";
-import { linkTargets, sanitizeBlogHtml } from "@utsav/shared";
 
 export async function getStaticPaths() {
   const { posts } = await loadSiteContent();
-  return posts.filter((p) => p.lang === "en").map((p) => {
-    // Cleaned on save and AGAIN here at build.
-    const body = sanitizeBlogHtml(p.body);
-    // Every published article links to at least one template (R-79). The build refuses one that does not.
-    if (!linkTargets(body).some((h) => h.startsWith("/templates/"))) {
-      throw new Error(`Blog post "${p.title}" has no link to a template. Add one in the admin before publishing.`);
-    }
-    return { params: { topic: p.topic, slug: p.slug }, props: { p, body } };
-  });
+  return posts
+    .filter((p) => p.lang === "en")
+    .map((p) => {
+      // Cleaned on save and AGAIN here at build.
+      const body = sanitizeBlogHtml(p.body);
+      // Every published article links to at least one template (R-79). The build refuses one that does not.
+      if (!linkTargets(body).some((h) => h.startsWith("/templates/"))) {
+        throw new Error(
+          `Blog post "${p.title}" has no link to a template. Add one in the admin before publishing.`,
+        );
+      }
+      return { params: { topic: p.topic, slug: p.slug }, props: { p, body } };
+    });
 }
 const { p, body } = Astro.props;
 const path = `/blog/${p.topic}/${p.slug}/`;

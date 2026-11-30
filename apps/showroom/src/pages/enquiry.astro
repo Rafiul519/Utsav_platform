@@ -1,10 +1,13 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
 import WhatsAppButton from "../components/WhatsAppButton.astro";
-import { loadCatalog, categoryName } from "../lib/catalog";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { categoryName, loadCatalog } from "../lib/catalog";
 import { PLACEHOLDER, SITE } from "../lib/site";
+
 const { templates } = loadCatalog();
-const map = Object.fromEntries(templates.map((t) => [t.slug, { name: t.manifest.name.en, category: categoryName(t.category) }]));
+const map = Object.fromEntries(
+  templates.map((t) => [t.slug, { name: t.manifest.name.en, category: categoryName(t.category) }]),
+);
 ---
 <BaseLayout title="Build this with us | Utsav" description="Share your name and WhatsApp number. Our team will message you to collect the details for your celebration page." path="/enquiry/" noindex>
   <section class="sec">

@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
 import {
   enquiryInputSchema,
   escapeAttr,
   escapeHtml,
   hashPassword,
+  isValidSlug,
   normalizeIndiaPhone,
   parsePointer,
   randomSlug,
@@ -12,8 +12,8 @@ import {
   timingSafeEqualStr,
   verifyPassword,
   verifySession,
-  isValidSlug,
 } from "@utsav/shared";
+import { describe, expect, it } from "vitest";
 
 describe("escaping", () => {
   it("escapes angle brackets, quotes and ampersands", () => {
@@ -27,7 +27,14 @@ describe("escaping", () => {
 
 describe("india phone", () => {
   it("normalises common ways of typing", () => {
-    for (const v of ["9876543210", "98765 43210", "+91 98765 43210", "919876543210", "09876543210", "98765-43210"]) {
+    for (const v of [
+      "9876543210",
+      "98765 43210",
+      "+91 98765 43210",
+      "919876543210",
+      "09876543210",
+      "98765-43210",
+    ]) {
       expect(normalizeIndiaPhone(v)).toBe("+919876543210");
     }
   });
@@ -50,7 +57,9 @@ describe("slug and crypto", () => {
   });
 
   it("sha256 matches the known value", async () => {
-    expect(await sha256Hex("abc")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    expect(await sha256Hex("abc")).toBe(
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    );
   });
 
   it("constant-time compare", () => {
@@ -114,7 +123,9 @@ describe("pointer parsing", () => {
     lang: "en",
     expiresAt: "2027-01-01T00:00:00Z",
     access: { mode: "link", authVersion: 0 },
-    files: { "index.html": { key: "snapshots/s1/index.html", ct: "text/html; charset=utf-8", bytes: 10 } },
+    files: {
+      "index.html": { key: "snapshots/s1/index.html", ct: "text/html; charset=utf-8", bytes: 10 },
+    },
     hosts: [],
     seq: 1,
     updatedAt: "2026-11-30T00:00:00Z",
@@ -125,7 +136,9 @@ describe("pointer parsing", () => {
   it("treats invalid, oversized or password-without-hash pointers as unavailable", () => {
     expect(parsePointer("not json")).toBeNull();
     expect(parsePointer(JSON.stringify({ ...base, state: "weird" }))).toBeNull();
-    expect(parsePointer(JSON.stringify({ ...base, access: { mode: "password", authVersion: 0 } }))).toBeNull();
+    expect(
+      parsePointer(JSON.stringify({ ...base, access: { mode: "password", authVersion: 0 } })),
+    ).toBeNull();
     expect(parsePointer(JSON.stringify({ ...base, extra: 1 }))).toBeNull();
     expect(parsePointer(`{"x":"${"a".repeat(70_000)}"}`)).toBeNull();
   });

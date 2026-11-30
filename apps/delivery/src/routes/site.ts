@@ -4,7 +4,7 @@ import { customerHeaders } from "../lib/headers";
 import { hasValidSession, parseKeys } from "../lib/session-cookie";
 import { gatePage } from "../views/gate-page";
 
-const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
+const has = (o: object, k: string) => Object.hasOwn(o, k);
 
 /**
  * GET /<slug>/ and /<slug>/<path>  (Architecture 13.2 steps 4 to 6).

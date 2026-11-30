@@ -1,14 +1,14 @@
 import { isValidSlug, logLine, shortSiteRef } from "@utsav/shared";
-import { defaultDeps, type Deps, type Env } from "./env";
-import { readServingPointer } from "./lib/pointer-reader";
+import { type Deps, defaultDeps, type Env } from "./env";
 import { csp } from "./lib/headers";
+import { readServingPointer } from "./lib/pointer-reader";
 import { assetResponse } from "./routes/assets";
 import { robotsResponse } from "./routes/robots";
 import { siteResponse } from "./routes/site";
 import { sitemapResponse } from "./routes/sitemap";
 import { unlockResponse } from "./routes/unlock";
-import { unavailablePage } from "./views/unavailable-page";
 import { PAGE_CSS } from "./views/shell";
+import { unavailablePage } from "./views/unavailable-page";
 
 /** The one neutral 404 for every failure (D-16). Same bytes whatever went wrong. */
 function unavailable(env: Env, requestId: string): Response {
@@ -45,7 +45,12 @@ export async function handle(req: Request, env: Env, deps: Deps = defaultDeps): 
     } else if (method !== "POST" && url.pathname === "/sitemap.xml") {
       res = await sitemapResponse(env.PUBLISHED);
     } else if (method !== "POST" && url.pathname === "/_p.css") {
-      res = new Response(PAGE_CSS, { headers: { "Content-Type": "text/css; charset=utf-8", "Cache-Control": "public, max-age=86400" } });
+      res = new Response(PAGE_CSS, {
+        headers: {
+          "Content-Type": "text/css; charset=utf-8",
+          "Cache-Control": "public, max-age=86400",
+        },
+      });
     } else if (method !== "POST" && first === "_t") {
       res = (await assetResponse(env.PUBLISHED, url.pathname)) ?? unavailable(env, requestId);
     } else if (isValidSlug(first)) {
@@ -59,9 +64,14 @@ export async function handle(req: Request, env: Env, deps: Deps = defaultDeps): 
         const pointer = await readServingPointer(env.PUBLISHED, first, now);
         if (!pointer) res = unavailable(env, requestId);
         else if (method === "POST") {
-          res = rest === "unlock" && pointer.access.mode === "password" ? await unlockResponse(req, env, first, pointer, now, requestId) : unavailable(env, requestId);
+          res =
+            rest === "unlock" && pointer.access.mode === "password"
+              ? await unlockResponse(req, env, first, pointer, now, requestId)
+              : unavailable(env, requestId);
         } else {
-          res = (await siteResponse(req, env, first, rest, pointer, now, requestId)) ?? unavailable(env, requestId);
+          res =
+            (await siteResponse(req, env, first, rest, pointer, now, requestId)) ??
+            unavailable(env, requestId);
         }
       }
     } else {
@@ -73,7 +83,11 @@ export async function handle(req: Request, env: Env, deps: Deps = defaultDeps): 
   }
 
   // One line per request: id, short site reference (never the slug), status, time.
-  logLine("info", "request", { requestId, site: siteRef, status: res.status, ms: Date.now() - started });
+  logLine("info", "request", {
+    requestId,
+    site: siteRef,
+    status: res.status,
+    ms: Date.now() - started,
+  });
   return res;
 }
-

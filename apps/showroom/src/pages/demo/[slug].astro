@@ -1,22 +1,33 @@
 ---
+import { resolve } from "node:path";
 // Live sample page for one template, rendered at build from the template's own fixture (no customer data).
 import { pathToFileURL } from "node:url";
-import { resolve } from "node:path";
 import { loadCatalog } from "../../lib/catalog";
 
 export async function getStaticPaths() {
   return loadCatalog().templates.map((t) => ({ params: { slug: t.slug }, props: { t } }));
 }
 const { t } = Astro.props;
-const root = process.env.REPO_ROOT ? resolve(process.env.REPO_ROOT) : resolve(process.cwd(), "..", "..");
-const mod = await import(/* @vite-ignore */ pathToFileURL(resolve(root, "templates", t.slug, "render.ts")).href);
+const root = process.env.REPO_ROOT
+  ? resolve(process.env.REPO_ROOT)
+  : resolve(process.cwd(), "..", "..");
+const mod = await import(
+  /* @vite-ignore */ pathToFileURL(resolve(root, "templates", t.slug, "render.ts")).href
+);
 const out: Record<string, string> = mod.render({
   data: t.fixtures.en,
   media: {},
   lang: "en",
-  ctx: { siteId: `demo-${t.slug}`, buildTime: "2026-01-01T00:00:00Z", templateVersion: t.manifest.version },
+  ctx: {
+    siteId: `demo-${t.slug}`,
+    buildTime: "2026-01-01T00:00:00Z",
+    templateVersion: t.manifest.version,
+  },
 });
 // A demo is never indexed: inject the robots tag into the template's own page.
-const html = (out["index.html"] ?? "").replace("<head>", '<head>\n<meta name="robots" content="noindex, nofollow">');
+const html = (out["index.html"] ?? "").replace(
+  "<head>",
+  '<head>\n<meta name="robots" content="noindex, nofollow">',
+);
 ---
 <Fragment set:html={html} />

@@ -1,4 +1,4 @@
-import { isValidSlug, parsePointer, type PointerParsed } from "@utsav/shared";
+import { isValidSlug, type PointerParsed, parsePointer } from "@utsav/shared";
 import type { ReadBucket } from "../env";
 
 /**

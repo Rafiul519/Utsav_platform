@@ -14,7 +14,8 @@ export function bytesToBase64Url(bytes: Uint8Array): string {
 }
 
 export function base64UrlToBytes(b64url: string): Uint8Array<ArrayBuffer> {
-  const b64 = b64url.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (b64url.length % 4)) % 4);
+  const b64 =
+    b64url.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (b64url.length % 4)) % 4);
   const bin = atob(b64);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
@@ -66,16 +67,29 @@ export interface PasswordHash {
   hash: string; // base64url
 }
 
-async function pbkdf2(password: string, salt: Uint8Array<ArrayBuffer>, iter: number): Promise<Uint8Array> {
-  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, key, 256);
+async function pbkdf2(
+  password: string,
+  salt: Uint8Array<ArrayBuffer>,
+  iter: number,
+): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, [
+    "deriveBits",
+  ]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: iter },
+    key,
+    256,
+  );
   return new Uint8Array(bits);
 }
 
 /** Architecture 13.2: up to 100,000 iterations (Assumption: the platform may cap it; test in phase 4). */
 export const DEFAULT_PBKDF2_ITER = 100_000;
 
-export async function hashPassword(password: string, iter = DEFAULT_PBKDF2_ITER): Promise<PasswordHash> {
+export async function hashPassword(
+  password: string,
+  iter = DEFAULT_PBKDF2_ITER,
+): Promise<PasswordHash> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const hash = await pbkdf2(password, salt, iter);
   return { alg: "pbkdf2-sha256", iter, salt: bytesToBase64Url(salt), hash: bytesToBase64Url(hash) };
@@ -96,10 +110,13 @@ export interface SessionPayload {
 }
 
 async function hmacKey(secret: string): Promise<CryptoKey> {
-  return crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
-    "sign",
-    "verify",
-  ]);
+  return crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"],
+  );
 }
 
 /** Signs with the FIRST key of the list (the current one). */
@@ -125,12 +142,14 @@ export async function verifySession(token: string, keys: string[]): Promise<Sess
   let valid = false;
   for (const k of keys) {
     // crypto.subtle.verify is constant-time for the MAC comparison.
-    if (await crypto.subtle.verify("HMAC", await hmacKey(k), sigBytes, enc.encode(body))) valid = true;
+    if (await crypto.subtle.verify("HMAC", await hmacKey(k), sigBytes, enc.encode(body)))
+      valid = true;
   }
   if (!valid) return null;
   try {
     const p = JSON.parse(new TextDecoder().decode(base64UrlToBytes(body))) as SessionPayload;
-    if (typeof p.sid !== "string" || typeof p.av !== "number" || typeof p.exp !== "number") return null;
+    if (typeof p.sid !== "string" || typeof p.av !== "number" || typeof p.exp !== "number")
+      return null;
     return p;
   } catch {
     return null;

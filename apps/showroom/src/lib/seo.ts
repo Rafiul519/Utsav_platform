@@ -10,21 +10,41 @@ export const organization = (): JsonLd => ({
   url: SITE.origin,
 });
 
-export const website = (): JsonLd => ({ "@context": "https://schema.org", "@type": "WebSite", name: SITE.name, url: SITE.origin });
+export const website = (): JsonLd => ({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: SITE.name,
+  url: SITE.origin,
+});
 
 export const breadcrumbs = (items: Array<{ name: string; path: string }>): JsonLd => ({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
-  itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: abs(it.path) })),
+  itemListElement: items.map((it, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: it.name,
+    item: abs(it.path),
+  })),
 });
 
 export const faqPage = (qa: Array<{ q: string; a: string }>): JsonLd => ({
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: qa.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })),
+  mainEntity: qa.map((x) => ({
+    "@type": "Question",
+    name: x.q,
+    acceptedAnswer: { "@type": "Answer", text: x.a },
+  })),
 });
 
-export const article = (a: { title: string; path: string; published: string; author?: string | null; image?: string | null }): JsonLd => ({
+export const article = (a: {
+  title: string;
+  path: string;
+  published: string;
+  author?: string | null;
+  image?: string | null;
+}): JsonLd => ({
   "@context": "https://schema.org",
   "@type": "Article",
   headline: a.title,
@@ -35,15 +55,31 @@ export const article = (a: { title: string; path: string; published: string; aut
 });
 
 /** Returns null when there is no verified guide price, so the schema is left out entirely. */
-export function productWithOffer(t: { name: string; path: string; prices: number[] }): JsonLd | null {
+export function productWithOffer(t: {
+  name: string;
+  path: string;
+  prices: number[];
+}): JsonLd | null {
   if (t.prices.length === 0) return null;
   const low = Math.min(...t.prices);
   const high = Math.max(...t.prices);
   const offers: JsonLd =
     low === high
       ? { "@type": "Offer", price: low, priceCurrency: "INR" }
-      : { "@type": "AggregateOffer", lowPrice: low, highPrice: high, priceCurrency: "INR", offerCount: t.prices.length };
-  return { "@context": "https://schema.org", "@type": "Product", name: t.name, url: abs(t.path), offers };
+      : {
+          "@type": "AggregateOffer",
+          lowPrice: low,
+          highPrice: high,
+          priceCurrency: "INR",
+          offerCount: t.prices.length,
+        };
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: t.name,
+    url: abs(t.path),
+    offers,
+  };
 }
 
 /** Safe to place inside <script type="application/ld+json">: "<" can never close the tag. */

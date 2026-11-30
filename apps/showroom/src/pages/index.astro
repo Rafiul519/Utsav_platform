@@ -1,19 +1,28 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
 import TemplateCard from "../components/TemplateCard.astro";
 import WhatsAppButton from "../components/WhatsAppButton.astro";
-import { loadCatalog, categoryName } from "../lib/catalog";
+import BaseLayout from "../layouts/BaseLayout.astro";
 import { loadSiteContent } from "../lib/admin-export";
+import { categoryName, loadCatalog } from "../lib/catalog";
 import { faqPage, organization, website } from "../lib/seo";
 
 const { categories, templates } = loadCatalog();
 const { offer } = await loadSiteContent();
 const popular = templates.slice(0, 4);
 const faq = [
-  { q: "How long does it take?", a: "Your preview is usually ready within 24 hours of us receiving all your details and photos." },
+  {
+    q: "How long does it take?",
+    a: "Your preview is usually ready within 24 hours of us receiving all your details and photos.",
+  },
   { q: "When do I pay?", a: "Only after you approve the preview." },
-  { q: "Can I ask for changes?", a: "Yes. Changes are free for as long as your page is online, and each one is done within 24 hours." },
-  { q: "Is my page private?", a: "Yes. Your page has a long private link. It appears on Google only if you ask us to." },
+  {
+    q: "Can I ask for changes?",
+    a: "Yes. Changes are free for as long as your page is online, and each one is done within 24 hours.",
+  },
+  {
+    q: "Is my page private?",
+    a: "Yes. Your page has a long private link. It appears on Google only if you ask us to.",
+  },
 ];
 ---
 <BaseLayout title="Utsav: private websites for your celebrations" description="Beautiful private websites for birthdays, anniversaries and baby welcomes. See a preview first, pay only after you approve. English and Hindi." path="/" nav="home" offer={offer} jsonLd={[organization(), website(), faqPage(faq)]}>

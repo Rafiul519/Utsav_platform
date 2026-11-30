@@ -7,7 +7,10 @@ export function parseOrigins(raw: string | undefined): string[] {
 }
 
 /** Returns the headers to add for this request origin, or an empty object when the origin is not allowed. */
-export function corsHeaders(origin: string | null | undefined, allowed: string[]): Record<string, string> {
+export function corsHeaders(
+  origin: string | null | undefined,
+  allowed: string[],
+): Record<string, string> {
   const base: Record<string, string> = { Vary: "Origin" };
   if (!origin || !allowed.includes(origin)) return base;
   return {

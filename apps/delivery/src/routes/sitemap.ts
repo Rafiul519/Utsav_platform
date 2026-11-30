@@ -12,6 +12,9 @@ export async function sitemapResponse(bucket: ReadBucket): Promise<Response> {
   const obj = await bucket.get("_meta/sitemap.xml");
   const body = obj ? await obj.text() : EMPTY;
   return new Response(body, {
-    headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=300" },
+    headers: {
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=300",
+    },
   });
 }

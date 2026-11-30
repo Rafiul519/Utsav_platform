@@ -9,7 +9,12 @@
   "r2_buckets": [{ "binding": "PUBLISHED", "bucket_name": "utsav-published" }],
   "unsafe": {
     "bindings": [
-      { "name": "RL_UNLOCK", "type": "ratelimit", "namespace_id": "2001", "simple": { "limit": 5, "period": 60 } }
+      {
+        "name": "RL_UNLOCK",
+        "type": "ratelimit",
+        "namespace_id": "2001",
+        "simple": { "limit": 5, "period": 60 }
+      }
     ]
   },
   "vars": {

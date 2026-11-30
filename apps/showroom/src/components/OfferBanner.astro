@@ -1,7 +1,10 @@
 ---
 // Built into the page at rebuild time, so it cannot fail to load. A small script hides it after its end date.
 import { activeOffer, type ExportOffer } from "../lib/admin-export";
-interface Props { offer?: ExportOffer | null }
+
+interface Props {
+  offer?: ExportOffer | null;
+}
 const offer = activeOffer(Astro.props.offer ?? null);
 ---
 {offer && (

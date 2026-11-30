@@ -1,5 +1,6 @@
 ---
 import { PLACEHOLDER } from "../lib/site";
+
 interface Props {
   name: string;
   category: string;
@@ -11,8 +12,21 @@ interface Props {
   startingPrice?: number | null;
   lang?: "en" | "hi";
 }
-const { name, category, href, names = "Aarav & Meera", tone = "rose", badge = "", stagger = 0, startingPrice = null, lang = "en" } = Astro.props;
-const initials = names.split("&").map((x) => x.trim().charAt(0)).join(" & ");
+const {
+  name,
+  category,
+  href,
+  names = "Aarav & Meera",
+  tone = "rose",
+  badge = "",
+  stagger = 0,
+  startingPrice = null,
+  lang = "en",
+} = Astro.props;
+const initials = names
+  .split("&")
+  .map((x) => x.trim().charAt(0))
+  .join(" & ");
 const from = lang === "hi" ? "शुरुआती कीमत" : "Starting from";
 const price = startingPrice ? `₹${startingPrice.toLocaleString("en-IN")}` : `₹${PLACEHOLDER.price}`;
 ---

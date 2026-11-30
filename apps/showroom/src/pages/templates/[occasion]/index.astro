@@ -1,11 +1,14 @@
 ---
-import BaseLayout from "../../../layouts/BaseLayout.astro";
 import TemplateCard from "../../../components/TemplateCard.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
 import { loadCatalog, templatesIn } from "../../../lib/catalog";
 import { breadcrumbs } from "../../../lib/seo";
 
 export function getStaticPaths() {
-  return loadCatalog().categories.map((c) => ({ params: { occasion: c.slug }, props: { category: c } }));
+  return loadCatalog().categories.map((c) => ({
+    params: { occasion: c.slug },
+    props: { category: c },
+  }));
 }
 const { category } = Astro.props;
 const list = templatesIn(category.slug);

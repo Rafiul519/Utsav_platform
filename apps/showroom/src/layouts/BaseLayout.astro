@@ -3,14 +3,14 @@ import "../styles/tokens.css";
 import "../styles/base.css";
 import "../styles/components.css";
 import "../styles/motion.css";
+import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
 import MobileHeader from "../components/MobileHeader.astro";
-import Footer from "../components/Footer.astro";
 import MobileNav from "../components/MobileNav.astro";
 import OfferBanner from "../components/OfferBanner.astro";
-import { abs, SITE } from "../lib/site";
-import { ldString, type JsonLd } from "../lib/seo";
 import type { ExportOffer } from "../lib/admin-export";
+import { type JsonLd, ldString } from "../lib/seo";
+import { abs, SITE } from "../lib/site";
 
 interface Props {
   title: string; // 60 characters or fewer
@@ -25,11 +25,24 @@ interface Props {
   nav?: "home" | "occasions" | "templates" | "more" | "";
   offer?: ExportOffer | null;
 }
-const { title, description, path, noindex = false, ogImage = "/og-default.png", jsonLd = [], lang = "en", hiPath, nav = "", offer = null } = Astro.props;
+const {
+  title,
+  description,
+  path,
+  noindex = false,
+  ogImage = "/og-default.png",
+  jsonLd = [],
+  lang = "en",
+  hiPath,
+  nav = "",
+  offer = null,
+} = Astro.props;
 
 // SEO rules are build requirements: one unique <title> of 60 characters or fewer, one description of 160 or fewer.
-if (title.length > 60) throw new Error(`SEO: title is ${title.length} characters (max 60) on ${path}: "${title}"`);
-if (description.length > 160) throw new Error(`SEO: description is ${description.length} characters (max 160) on ${path}`);
+if (title.length > 60)
+  throw new Error(`SEO: title is ${title.length} characters (max 60) on ${path}: "${title}"`);
+if (description.length > 160)
+  throw new Error(`SEO: description is ${description.length} characters (max 160) on ${path}`);
 
 const canonical = abs(path);
 const og = abs(ogImage);

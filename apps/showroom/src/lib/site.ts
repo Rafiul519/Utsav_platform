@@ -1,6 +1,7 @@
 // Site-wide constants. Placeholders stay in brackets until the owner supplies the real values (UI/UX spec section 10).
 // import.meta.env in Astro; falls back to process.env so the same code also runs in plain Node tests.
-const env: Record<string, string | undefined> = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? process.env;
+const env: Record<string, string | undefined> =
+  (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? process.env;
 
 export const SITE = {
   name: "Utsav",

@@ -1,6 +1,6 @@
-import { z, type ZodTypeAny } from "zod";
-import { FEATURES, FIELD_TYPES } from "../types/manifest";
+import { type ZodTypeAny, z } from "zod";
 import type { ManifestField, TemplateManifest } from "../types/manifest";
+import { FEATURES, FIELD_TYPES } from "../types/manifest";
 import { semverSchema, stripControlChars, templateSlugSchema } from "./common.schema";
 
 const bilingual = z.object({ en: z.string().min(1), hi: z.string().min(1) });
@@ -44,7 +44,8 @@ export const manifestSchema = z
   .superRefine((m, ctx) => {
     const seen = new Set<string>();
     for (const f of m.fields) {
-      if (seen.has(f.key)) ctx.addIssue({ code: "custom", message: `duplicate field key ${f.key}` });
+      if (seen.has(f.key))
+        ctx.addIssue({ code: "custom", message: `duplicate field key ${f.key}` });
       seen.add(f.key);
       if (f.type === "choice" && !f.options) {
         ctx.addIssue({ code: "custom", message: `choice field ${f.key} needs options` });
@@ -56,10 +57,7 @@ export const manifestSchema = z
   });
 
 const cleanText = (max: number, min: number) =>
-  z
-    .string()
-    .transform(stripControlChars)
-    .pipe(z.string().min(min).max(max));
+  z.string().transform(stripControlChars).pipe(z.string().min(min).max(max));
 
 /**
  * Turns one manifest field into a strict validator.
@@ -97,11 +95,16 @@ function fieldToZod(f: ManifestField, manifest: TemplateManifest): ZodTypeAny {
     case "photos": {
       const min = typeof f.min === "number" ? f.min : manifest.media.photoMin;
       const max = typeof f.max === "number" ? f.max : manifest.media.photoMax;
-      t = z.array(z.string().uuid()).min(f.required ? Math.max(min, 1) : 0).max(Math.min(max, 30));
+      t = z
+        .array(z.string().uuid())
+        .min(f.required ? Math.max(min, 1) : 0)
+        .max(Math.min(max, 30));
       break;
     }
     case "music":
-      t = z.string().refine((s) => manifest.media.musicTracks.includes(s), "not a track of this template");
+      t = z
+        .string()
+        .refine((s) => manifest.media.musicTracks.includes(s), "not a track of this template");
       break;
   }
   return f.required ? t : t.optional();

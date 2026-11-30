@@ -25,7 +25,11 @@ export function redact(fields: LogFields): LogFields {
   return out;
 }
 
-export function logLine(level: "info" | "warn" | "error", event: string, fields: LogFields = {}): void {
+export function logLine(
+  level: "info" | "warn" | "error",
+  event: string,
+  fields: LogFields = {},
+): void {
   const line = JSON.stringify({ level, event, ...redact(fields) });
   if (level === "error") console.error(line);
   else if (level === "warn") console.warn(line);

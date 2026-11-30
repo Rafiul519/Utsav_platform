@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { ALL_ACTIONS, can, minRoleFor, ROLES } from "@utsav/shared";
+import { describe, expect, it } from "vitest";
 
 describe("permission matrix (Design 7.4, 7.5)", () => {
   it("signed-out and unknown users can do nothing", () => {

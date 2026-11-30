@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
 import { hashPassword, signSession } from "@utsav/shared";
-import { handle } from "../../apps/delivery/src/handler";
+import { describe, expect, it } from "vitest";
 import type { Deps, Env } from "../../apps/delivery/src/env";
+import { handle } from "../../apps/delivery/src/handler";
 
 const SLUG = "abcd1234efgh5678";
 const NOW = new Date("2026-11-30T10:00:00Z");
@@ -22,15 +22,32 @@ function bucket(objects: Record<string, string>) {
 }
 function pointer(over: Record<string, unknown> = {}) {
   return {
-    v: 1, siteAddressId: "addr-1", state: "live", snapshotId: "s1", templateRef: "birthday-a@1.0.0", lang: "en",
-    expiresAt: "2026-12-31T18:29:59Z", access: { mode: "link", authVersion: 0 },
-    files: { "index.html": { key: "snapshots/s1/index.html", ct: "text/html; charset=utf-8", bytes: 20 } },
-    hosts: [], seq: 1, updatedAt: "2026-11-29T00:00:00Z", ...over,
+    v: 1,
+    siteAddressId: "addr-1",
+    state: "live",
+    snapshotId: "s1",
+    templateRef: "birthday-a@1.0.0",
+    lang: "en",
+    expiresAt: "2026-12-31T18:29:59Z",
+    access: { mode: "link", authVersion: 0 },
+    files: {
+      "index.html": { key: "snapshots/s1/index.html", ct: "text/html; charset=utf-8", bytes: 20 },
+    },
+    hosts: [],
+    seq: 1,
+    updatedAt: "2026-11-29T00:00:00Z",
+    ...over,
   };
 }
 function mkEnv(objects: Record<string, string>, limit = true) {
   const b = bucket(objects);
-  const env = { PUBLISHED: b, RL_UNLOCK: { limit: async () => ({ success: limit }) }, COOKIE_KEYS: KEYS, API_ORIGIN: "https://api.example.com", CONTACT_TEXT: "[WHATSAPP NUMBER]" } as unknown as Env;
+  const env = {
+    PUBLISHED: b,
+    RL_UNLOCK: { limit: async () => ({ success: limit }) },
+    COOKIE_KEYS: KEYS,
+    API_ORIGIN: "https://api.example.com",
+    CONTACT_TEXT: "[WHATSAPP NUMBER]",
+  } as unknown as Env;
   return { env, b };
 }
 const site = (p: unknown, extra: Record<string, string> = {}) => ({
@@ -39,7 +56,8 @@ const site = (p: unknown, extra: Record<string, string> = {}) => ({
   "snapshots/s1/secret.txt": "not in list",
   ...extra,
 });
-const get = (path: string, init: RequestInit = {}) => new Request(`https://c.example.com${path}`, init);
+const get = (path: string, init: RequestInit = {}) =>
+  new Request(`https://c.example.com${path}`, init);
 
 describe("Delivery: normal serving", () => {
   it("serves the site with privacy headers and noindex by default", async () => {
@@ -52,13 +70,19 @@ describe("Delivery: normal serving", () => {
     expect(r.headers.get("x-content-type-options")).toBe("nosniff");
     expect(r.headers.get("cache-control")).toBe("private, no-cache");
     expect(r.headers.get("content-security-policy")).toContain("default-src 'none'");
-    expect(r.headers.get("content-security-policy")).toContain("connect-src https://api.example.com");
+    expect(r.headers.get("content-security-policy")).toContain(
+      "connect-src https://api.example.com",
+    );
   });
   it("sends 'index, follow' only for a LIVE LINK site with Google visibility on", async () => {
     const on = mkEnv(site(pointer({ googleVisible: true })));
-    expect((await handle(get(`/${SLUG}/`), on.env, deps)).headers.get("x-robots-tag")).toBe("index, follow");
+    expect((await handle(get(`/${SLUG}/`), on.env, deps)).headers.get("x-robots-tag")).toBe(
+      "index, follow",
+    );
     const prev = mkEnv(site(pointer({ googleVisible: true, state: "preview" })));
-    expect((await handle(get(`/${SLUG}/`), prev.env, deps)).headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect((await handle(get(`/${SLUG}/`), prev.env, deps)).headers.get("x-robots-tag")).toBe(
+      "noindex, nofollow",
+    );
   });
   it("redirects /<slug> to /<slug>/ the same way for every slug", async () => {
     const { env } = mkEnv({});
@@ -115,7 +139,9 @@ describe("Delivery: file allow-list", () => {
   it("only GET, HEAD and POST are accepted", async () => {
     const { env } = mkEnv(site(pointer()));
     expect((await handle(get(`/${SLUG}/`, { method: "DELETE" }), env, deps)).status).toBe(404);
-    expect((await handle(get(`/${SLUG}/index.html`, { method: "POST" }), env, deps)).status).toBe(404);
+    expect((await handle(get(`/${SLUG}/index.html`, { method: "POST" }), env, deps)).status).toBe(
+      404,
+    );
   });
 });
 
@@ -125,7 +151,11 @@ describe("Delivery: password sites", () => {
     return site(pointer({ access: { mode: "password", authVersion: 2, pw } }));
   }
   const form = (password: string) =>
-    get(`/${SLUG}/unlock`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ password }).toString() });
+    get(`/${SLUG}/unlock`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ password }).toString(),
+    });
 
   it("shows the gate (no names, no photos) without a cookie; files get 401", async () => {
     const { env } = mkEnv(await protectedSite());
@@ -150,7 +180,8 @@ describe("Delivery: password sites", () => {
     expect(r.status).toBe(303);
     expect(r.headers.get("location")).toBe(`/${SLUG}/`);
     const sc = r.headers.get("set-cookie") ?? "";
-    for (const flag of ["HttpOnly", "Secure", "SameSite=Lax", `Path=/${SLUG}/`]) expect(sc).toContain(flag);
+    for (const flag of ["HttpOnly", "Secure", "SameSite=Lax", `Path=/${SLUG}/`])
+      expect(sc).toContain(flag);
     expect(sc).not.toMatch(/Domain=/i);
     const cookie = sc.split(";")[0] ?? "";
     const open = await handle(get(`/${SLUG}/`, { headers: { cookie } }), env, deps);
@@ -200,7 +231,14 @@ describe("Delivery: template files, robots, sitemap", () => {
   });
   it("refuses traversal and odd shapes in /_t/", async () => {
     const { env } = mkEnv({ "_t/x": "secret", [`sites/${SLUG}/pointer.json`]: "p" });
-    for (const p of ["/_t/../sites/x/pointer.json", "/_t/birthday-a/1.0.0/../../../x", "/_t/birthday-a/latest/a.css", "/_t/a/1.0.0/", "/_t/A/1.0.0/a.css", "/_t/a/1.0.0/%2e%2e/x"]) {
+    for (const p of [
+      "/_t/../sites/x/pointer.json",
+      "/_t/birthday-a/1.0.0/../../../x",
+      "/_t/birthday-a/latest/a.css",
+      "/_t/a/1.0.0/",
+      "/_t/A/1.0.0/a.css",
+      "/_t/a/1.0.0/%2e%2e/x",
+    ]) {
       expect((await handle(get(p), env, deps)).status).toBe(404);
     }
   });

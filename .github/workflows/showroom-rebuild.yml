@@ -1,7 +1,7 @@
 name: Showroom rebuild
 on:
   repository_dispatch:
-    types: [showroom-rebuild]   # sent by the Admin Worker when a post, offer, redirect or template changes
+    types: [showroom-rebuild] # sent by the Admin Worker when a post, offer, redirect or template changes
   push:
     branches: [main]
     paths: ["apps/showroom/**", "categories/**", "templates/**"]

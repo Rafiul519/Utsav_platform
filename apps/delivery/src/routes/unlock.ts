@@ -1,4 +1,4 @@
-import { verifyPassword, type PointerParsed } from "@utsav/shared";
+import { type PointerParsed, verifyPassword } from "@utsav/shared";
 import type { Env } from "../env";
 import { customerHeaders } from "../lib/headers";
 import { makeSetCookie, parseKeys } from "../lib/session-cookie";
@@ -38,7 +38,11 @@ export async function unlockResponse(
   }
   const pw = pointer.access.pw;
   const password = await readPassword(req);
-  const ok = pointer.access.mode === "password" && !!pw && password.length > 0 && (await verifyPassword(password, pw));
+  const ok =
+    pointer.access.mode === "password" &&
+    !!pw &&
+    password.length > 0 &&
+    (await verifyPassword(password, pw));
   if (!ok) {
     return new Response(gatePage(slug, pointer.lang, true), { status: 401, headers });
   }

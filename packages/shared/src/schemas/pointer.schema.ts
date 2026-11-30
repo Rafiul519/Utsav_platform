@@ -28,7 +28,11 @@ export const pointerSchema = z
     }),
     files: z.record(
       z.string().max(200),
-      z.object({ key: z.string().max(300), ct: z.string().max(100), bytes: z.number().int().min(0) }),
+      z.object({
+        key: z.string().max(300),
+        ct: z.string().max(100),
+        bytes: z.number().int().min(0),
+      }),
     ),
     hosts: z.array(z.string()).max(0),
     seq: z.number().int().min(0),

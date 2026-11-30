@@ -23,7 +23,12 @@ describe("showroom catalog (build-time data)", () => {
     const { verifiedOptions } = await import("../../apps/showroom/src/lib/catalog");
     expect(verifiedOptions([{ label: "[PRESET NAME]", days: 30, price: 0 }])).toEqual([]);
     expect(verifiedOptions([{ label: "[X]", days: 30, price: 499 }])).toEqual([]);
-    expect(verifiedOptions([{ label: "Standard", days: 30, price: 499 }, { label: "Free", days: 7, price: 0 }]).length).toBe(1);
+    expect(
+      verifiedOptions([
+        { label: "Standard", days: 30, price: 499 },
+        { label: "Free", days: 7, price: 0 },
+      ]).length,
+    ).toBe(1);
   });
 });
 
@@ -34,21 +39,35 @@ describe("SEO structured data", () => {
   });
   it("uses one Offer for one price and AggregateOffer with lowPrice for several", async () => {
     const { productWithOffer } = await import("../../apps/showroom/src/lib/seo");
-    const one = productWithOffer({ name: "x", path: "/x/", prices: [499] }) as { offers: Record<string, unknown> };
+    const one = productWithOffer({ name: "x", path: "/x/", prices: [499] }) as {
+      offers: Record<string, unknown>;
+    };
     expect(one.offers["@type"]).toBe("Offer");
-    const many = productWithOffer({ name: "x", path: "/x/", prices: [999, 499] }) as { offers: Record<string, unknown> };
+    const many = productWithOffer({ name: "x", path: "/x/", prices: [999, 499] }) as {
+      offers: Record<string, unknown>;
+    };
     expect(many.offers["@type"]).toBe("AggregateOffer");
     expect(many.offers.lowPrice).toBe(499);
   });
   it("JSON-LD can never close its own script tag", async () => {
     const { ldString, faqPage } = await import("../../apps/showroom/src/lib/seo");
-    expect(ldString(faqPage([{ q: "</script><script>alert(1)", a: "x" }]))).not.toContain("</script>");
+    expect(ldString(faqPage([{ q: "</script><script>alert(1)", a: "x" }]))).not.toContain(
+      "</script>",
+    );
   });
   it("an offer past its date is not built into the page", async () => {
     const { activeOffer } = await import("../../apps/showroom/src/lib/admin-export");
-    const o = { title: "t", details: "d", validTill: "2026-11-01", appliesToKind: "all" as const, appliesToRef: null };
+    const o = {
+      title: "t",
+      details: "d",
+      validTill: "2026-11-01",
+      appliesToKind: "all" as const,
+      appliesToRef: null,
+    };
     expect(activeOffer(o, new Date("2026-11-30T00:00:00Z"))).toBeNull();
-    expect(activeOffer({ ...o, validTill: "2026-12-31" }, new Date("2026-11-30T00:00:00Z"))).not.toBeNull();
+    expect(
+      activeOffer({ ...o, validTill: "2026-12-31" }, new Date("2026-11-30T00:00:00Z")),
+    ).not.toBeNull();
   });
 });
 

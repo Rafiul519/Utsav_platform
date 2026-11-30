@@ -1,15 +1,15 @@
 /* Design tokens, defined once (UI/UX spec section 2). */
 :root {
-  --wine: #4A1118;
-  --wine2: #6B2A34;
-  --muted: #7D4650;
-  --rose: #E9A5B3;
-  --rose2: #F2B8C4;
-  --blush: #F8D7DC;
-  --cream: #FBF1F0;
-  --deep: #B83A5A;
-  --line: #F0D5DA;
-  --error: #B3261E;
+  --wine: #4a1118;
+  --wine2: #6b2a34;
+  --muted: #7d4650;
+  --rose: #e9a5b3;
+  --rose2: #f2b8c4;
+  --blush: #f8d7dc;
+  --cream: #fbf1f0;
+  --deep: #b83a5a;
+  --line: #f0d5da;
+  --error: #b3261e;
 
   --font-head: "Playfair Display", "Noto Serif Devanagari", Georgia, serif;
   --font-body: Inter, "Noto Sans Devanagari", system-ui, sans-serif;
@@ -37,7 +37,9 @@
 
 /* One rule that switches every loop and entrance off (UI/UX spec section 5). */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;

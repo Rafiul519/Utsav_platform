@@ -1,5 +1,5 @@
+import { checkTransition, needsNote, nextStatuses, ORDER_STATUSES } from "@utsav/shared";
 import { describe, expect, it } from "vitest";
-import { ORDER_STATUSES, checkTransition, needsNote, nextStatuses } from "@utsav/shared";
 
 describe("order state machine (Design 8.1)", () => {
   it("allows the happy path for an operator", () => {
@@ -12,7 +12,10 @@ describe("order state machine (Design 8.1)", () => {
   });
 
   it("refuses every move that is not listed", () => {
-    expect(checkTransition("new", "live", "owner")).toEqual({ ok: false, reason: "not_allowed_move" });
+    expect(checkTransition("new", "live", "owner")).toEqual({
+      ok: false,
+      reason: "not_allowed_move",
+    });
     expect(checkTransition("live", "new", "owner").ok).toBe(false);
     expect(checkTransition("erased", "live", "owner").ok).toBe(false);
     expect(checkTransition("live", "cancelled", "owner").ok).toBe(false);
@@ -23,7 +26,10 @@ describe("order state machine (Design 8.1)", () => {
   });
 
   it("reactivating a withdrawn site is Owner only", () => {
-    expect(checkTransition("withdrawn", "live", "operator")).toEqual({ ok: false, reason: "role_not_allowed" });
+    expect(checkTransition("withdrawn", "live", "operator")).toEqual({
+      ok: false,
+      reason: "role_not_allowed",
+    });
     expect(checkTransition("withdrawn", "live", "owner").ok).toBe(true);
   });
 

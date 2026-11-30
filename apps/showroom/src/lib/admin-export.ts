@@ -1,9 +1,37 @@
 // At build, reads published posts, the active offer and redirects from the Admin Worker (Design 4.8 "Build export").
 // GET <ADMIN_EXPORT_URL> with Authorization: Bearer <BUILD_TOKEN>. Read-only. No customer data.
-export interface ExportPost { id: string; lang: "en" | "hi"; topic: string; slug: string; title: string; excerpt: string; body: string; coverImage: string | null; coverAlt: string; seoTitle: string | null; seoDescription: string | null; authorName: string | null; publishedAt: string }
-export interface ExportOffer { title: string; details: string; validTill: string; appliesToKind: "all" | "category" | "template"; appliesToRef: string | null }
-export interface ExportRedirect { from: string; to: string; status: 301 | 302 }
-export interface SiteContent { posts: ExportPost[]; offer: ExportOffer | null; redirects: ExportRedirect[] }
+export interface ExportPost {
+  id: string;
+  lang: "en" | "hi";
+  topic: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  body: string;
+  coverImage: string | null;
+  coverAlt: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  authorName: string | null;
+  publishedAt: string;
+}
+export interface ExportOffer {
+  title: string;
+  details: string;
+  validTill: string;
+  appliesToKind: "all" | "category" | "template";
+  appliesToRef: string | null;
+}
+export interface ExportRedirect {
+  from: string;
+  to: string;
+  status: 301 | 302;
+}
+export interface SiteContent {
+  posts: ExportPost[];
+  offer: ExportOffer | null;
+  redirects: ExportRedirect[];
+}
 
 const EMPTY: SiteContent = { posts: [], offer: null, redirects: [] };
 let cache: SiteContent | null = null;
@@ -14,7 +42,8 @@ export async function loadSiteContent(): Promise<SiteContent> {
   const token = process.env.BUILD_TOKEN;
   if (!url || !token) {
     // A production build MUST have the export, otherwise it would publish a site with no blog, offer or redirects.
-    if (process.env.PRODUCTION_BUILD === "1") throw new Error("ADMIN_EXPORT_URL and BUILD_TOKEN are required for a production build.");
+    if (process.env.PRODUCTION_BUILD === "1")
+      throw new Error("ADMIN_EXPORT_URL and BUILD_TOKEN are required for a production build.");
     return (cache = EMPTY);
   }
   const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });

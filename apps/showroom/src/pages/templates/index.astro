@@ -1,9 +1,10 @@
 ---
-import BaseLayout from "../../layouts/BaseLayout.astro";
 import TemplateCard from "../../components/TemplateCard.astro";
-import { loadCatalog, categoryName } from "../../lib/catalog";
+import BaseLayout from "../../layouts/BaseLayout.astro";
 import { loadSiteContent } from "../../lib/admin-export";
+import { categoryName, loadCatalog } from "../../lib/catalog";
 import { breadcrumbs } from "../../lib/seo";
+
 const { categories, templates } = loadCatalog();
 const { offer } = await loadSiteContent();
 ---

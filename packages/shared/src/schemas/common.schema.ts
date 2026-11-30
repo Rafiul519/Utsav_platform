@@ -36,7 +36,10 @@ export const indiaPhoneSchema = z
   });
 
 /** A template slug as used in URLs and manifests, for example birthday-a. */
-export const templateSlugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(60);
+export const templateSlugSchema = z
+  .string()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  .max(60);
 export const semverSchema = z.string().regex(/^\d+\.\d+\.\d+$/);
 
 /** Control characters are removed from every free-text value. */

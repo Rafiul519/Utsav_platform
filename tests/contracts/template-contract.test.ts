@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
 import { manifestSchema, manifestToZod, type TemplateManifest } from "@utsav/shared";
+import { describe, expect, it } from "vitest";
 
 // The shared contract test (ADR-A7). It runs on EVERY folder inside templates/,
 // so a new template needs no new test code.
@@ -11,7 +11,9 @@ const TEMPLATES = join(ROOT, "templates");
 const CATEGORIES = join(ROOT, "categories");
 
 const slugs = readdirSync(TEMPLATES).filter((d) => statSync(join(TEMPLATES, d)).isDirectory());
-const categories = readdirSync(CATEGORIES).filter((d) => existsSync(join(CATEGORIES, d, "category.json")));
+const categories = readdirSync(CATEGORIES).filter((d) =>
+  existsSync(join(CATEGORIES, d, "category.json")),
+);
 
 const readJson = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 
@@ -56,7 +58,12 @@ describe.each(slugs)("template contract: %s", (slug) => {
           height: 800,
         },
       };
-      const input = { data, media, lang, ctx: { siteId: "x", buildTime: "2026-01-01T00:00:00Z", templateVersion: manifest.version } };
+      const input = {
+        data,
+        media,
+        lang,
+        ctx: { siteId: "x", buildTime: "2026-01-01T00:00:00Z", templateVersion: manifest.version },
+      };
       const a = render(input);
       const b = render(input);
       expect(a).toEqual(b);
@@ -67,8 +74,16 @@ describe.each(slugs)("template contract: %s", (slug) => {
   it("5. hostile text comes out escaped", async () => {
     const manifest = readJson(join(dir, "manifest.json")) as TemplateManifest;
     const { render } = await import(join(dir, "render.ts"));
-    const data = { ...readJson(join(dir, "fixtures", "en.json")), title: `<script>alert(1)</script>"'` };
-    const out = render({ data, media: {}, lang: "en", ctx: { siteId: "x", buildTime: "t", templateVersion: manifest.version } });
+    const data = {
+      ...readJson(join(dir, "fixtures", "en.json")),
+      title: `<script>alert(1)</script>"'`,
+    };
+    const out = render({
+      data,
+      media: {},
+      lang: "en",
+      ctx: { siteId: "x", buildTime: "t", templateVersion: manifest.version },
+    });
     expect(out["index.html"]).not.toContain("<script>alert(1)");
     expect(out["index.html"]).toContain("&lt;script&gt;");
   });
@@ -76,7 +91,12 @@ describe.each(slugs)("template contract: %s", (slug) => {
   it("6. output follows the customer-site rules: no external addresses, no inline scripts or styles", async () => {
     const manifest = readJson(join(dir, "manifest.json")) as TemplateManifest;
     const { render } = await import(join(dir, "render.ts"));
-    const out = render({ data: readJson(join(dir, "fixtures", "en.json")), media: {}, lang: "en", ctx: { siteId: "x", buildTime: "t", templateVersion: manifest.version } });
+    const out = render({
+      data: readJson(join(dir, "fixtures", "en.json")),
+      media: {},
+      lang: "en",
+      ctx: { siteId: "x", buildTime: "t", templateVersion: manifest.version },
+    });
     const html: string = out["index.html"];
     expect(html).not.toMatch(/https?:\/\//);
     expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i); // only external script files

@@ -1,5 +1,5 @@
-import { Hono } from "hono";
 import { logLine } from "@utsav/shared";
+import { Hono } from "hono";
 import { defaultDeps, type Env } from "./env";
 import { errorResponse } from "./lib/http";
 import { corsHeaders, parseOrigins } from "./middleware/cors";
@@ -39,8 +39,12 @@ app.use("/v1/*", async (c, next) => {
 });
 
 app.post("/v1/enquiries", (c) => enquiryHandler(c.req.raw, c.env, c.get("requestId"), defaultDeps));
-app.post("/v1/approvals", (c) => approvalHandler(c.req.raw, c.env, c.get("requestId"), defaultDeps));
-app.post("/v1/client-errors", (c) => clientErrorsHandler(c.req.raw, c.env, c.get("requestId"), defaultDeps));
+app.post("/v1/approvals", (c) =>
+  approvalHandler(c.req.raw, c.env, c.get("requestId"), defaultDeps),
+);
+app.post("/v1/client-errors", (c) =>
+  clientErrorsHandler(c.req.raw, c.env, c.get("requestId"), defaultDeps),
+);
 app.get("/healthz", (c) => healthHandler(c.get("requestId")));
 
 app.notFound((c) => errorResponse("not_found", "Not found.", c.get("requestId")));

@@ -1,6 +1,6 @@
 import { enquiryInputSchema, logLine, sha256Hex } from "@utsav/shared";
 import type { ZodIssue } from "zod";
-import { type Deps, type Env } from "../env";
+import type { Deps, Env } from "../env";
 import { clientIp, errorResponse, isoUtc, jsonResponse, readCappedText } from "../lib/http";
 import { withinLimit } from "../middleware/rate-limit";
 import { verifyTurnstile } from "../middleware/turnstile";
@@ -23,12 +23,17 @@ function friendly(issues: ZodIssue[]): string {
 }
 
 /** Turns a JSON body or a plain browser form post into one object for Zod. Returns null if unreadable. */
-async function readInput(req: Request, text: string): Promise<{ data: Record<string, unknown>; isForm: boolean } | null> {
+async function readInput(
+  req: Request,
+  text: string,
+): Promise<{ data: Record<string, unknown>; isForm: boolean } | null> {
   const ct = (req.headers.get("content-type") ?? "").toLowerCase();
   if (ct.includes("application/json")) {
     try {
       const j: unknown = JSON.parse(text);
-      return j && typeof j === "object" && !Array.isArray(j) ? { data: j as Record<string, unknown>, isForm: false } : null;
+      return j && typeof j === "object" && !Array.isArray(j)
+        ? { data: j as Record<string, unknown>, isForm: false }
+        : null;
     } catch {
       return null;
     }
@@ -57,24 +62,40 @@ async function readInput(req: Request, text: string): Promise<{ data: Record<str
  * Check order: rate limit, body size, Zod (includes honeypot), Turnstile, duplicate check, save.
  * (Design 9.1 lists Turnstile earlier; cheap local checks go first so bots cannot burn Turnstile calls.)
  */
-export async function enquiryHandler(req: Request, env: Env, requestId: string, deps: Deps): Promise<Response> {
+export async function enquiryHandler(
+  req: Request,
+  env: Env,
+  requestId: string,
+  deps: Deps,
+): Promise<Response> {
   const ip = clientIp(req);
   if (!(await withinLimit(env.RL_ENQUIRIES, "enq", ip))) {
-    return errorResponse("rate_limited", "Too many tries. Please wait a minute and try again.", requestId);
+    return errorResponse(
+      "rate_limited",
+      "Too many tries. Please wait a minute and try again.",
+      requestId,
+    );
   }
 
   const text = await readCappedText(req);
-  if (text === null) return errorResponse("validation_failed", "That request is too large.", requestId);
+  if (text === null)
+    return errorResponse("validation_failed", "That request is too large.", requestId);
 
   const input = await readInput(req, text);
-  if (!input) return errorResponse("validation_failed", "Please check the form and try again.", requestId);
+  if (!input)
+    return errorResponse("validation_failed", "Please check the form and try again.", requestId);
 
   const parsed = enquiryInputSchema.safeParse(input.data);
-  if (!parsed.success) return errorResponse("validation_failed", friendly(parsed.error.issues), requestId);
+  if (!parsed.success)
+    return errorResponse("validation_failed", friendly(parsed.error.issues), requestId);
   const e = parsed.data;
 
   if (!(await verifyTurnstile(env.TURNSTILE_SECRET, e.turnstileToken, ip, deps.fetch))) {
-    return errorResponse("turnstile_failed", "We could not check that you are a person. Please try again.", requestId);
+    return errorResponse(
+      "turnstile_failed",
+      "We could not check that you are a person. Please try again.",
+      requestId,
+    );
   }
 
   const now = deps.now();
@@ -103,10 +124,23 @@ export async function enquiryHandler(req: Request, env: Env, requestId: string, 
              (?, 'E-' || (SELECT COALESCE(MAX(CAST(SUBSTR(ref_code, 3) AS INTEGER)), 1000) + 1 FROM enquiries),
               ?, ?, ?, ?, ?, ?, ?, ?, 'new')`,
         )
-          .bind(id, nowIso, e.name, e.phone, e.template, e.message ?? null, e.consentVersion, nowIso, dedupKey)
+          .bind(
+            id,
+            nowIso,
+            e.name,
+            e.phone,
+            e.template,
+            e.message ?? null,
+            e.consentVersion,
+            nowIso,
+            dedupKey,
+          )
           .run();
-        ref = (await env.INTAKE_DB.prepare("SELECT ref_code FROM enquiries WHERE id = ?").bind(id).first<{ ref_code: string }>())
-          ?.ref_code;
+        ref = (
+          await env.INTAKE_DB.prepare("SELECT ref_code FROM enquiries WHERE id = ?")
+            .bind(id)
+            .first<{ ref_code: string }>()
+        )?.ref_code;
       } catch {
         // A unique clash: either a parallel double-submit (find it) or two refs collided (retry).
         ref = (await findExisting())?.ref_code;
@@ -116,7 +150,11 @@ export async function enquiryHandler(req: Request, env: Env, requestId: string, 
 
   if (!ref) {
     logLine("error", "enquiry_save_failed", { requestId });
-    return errorResponse("internal", "We could not save this. Please try again or message us on WhatsApp.", requestId);
+    return errorResponse(
+      "internal",
+      "We could not save this. Please try again or message us on WhatsApp.",
+      requestId,
+    );
   }
 
   logLine("info", "enquiry_saved", { requestId, ref });
@@ -124,7 +162,10 @@ export async function enquiryHandler(req: Request, env: Env, requestId: string, 
   if (input.isForm) {
     return new Response(null, {
       status: 303,
-      headers: { Location: `${env.SITE_ORIGIN.replace(/\/+$/, "")}/thanks/?ref=${encodeURIComponent(ref)}`, "X-Request-Id": requestId },
+      headers: {
+        Location: `${env.SITE_ORIGIN.replace(/\/+$/, "")}/thanks/?ref=${encodeURIComponent(ref)}`,
+        "X-Request-Id": requestId,
+      },
     });
   }
   return jsonResponse({ ok: true, ref }, 201, requestId);

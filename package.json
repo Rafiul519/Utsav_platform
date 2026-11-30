@@ -3,8 +3,13 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "workspaces": ["packages/*", "apps/*"],
-  "engines": { "node": ">=22" },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
@@ -14,6 +19,7 @@
   "devDependencies": {
     "@biomejs/biome": "latest",
     "@cloudflare/workers-types": "latest",
+    "@types/node": "26.6.11",
     "typescript": "6.0.3",
     "vitest": "latest",
     "wrangler": "latest"
