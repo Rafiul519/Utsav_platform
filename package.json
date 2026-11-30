@@ -14,7 +14,7 @@
   "devDependencies": {
     "@biomejs/biome": "latest",
     "@cloudflare/workers-types": "latest",
-    "typescript": "latest",
+    "typescript": "6.0.3",
     "vitest": "latest",
     "wrangler": "latest"
   }
