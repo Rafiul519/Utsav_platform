@@ -1,0 +1,25 @@
+import type { Action } from "@utsav/shared";
+import * as p from "./pages";
+
+export interface Route {
+  method: "GET" | "POST";
+  pattern: RegExp;
+  /** Deny by default: every route MUST name the action that guards it. */
+  action: Action;
+  handler: (c: p.Ctx) => Promise<p.Out>;
+}
+
+const UUIDISH = "[A-Za-z0-9-]{1,64}";
+
+export const ROUTES: Route[] = [
+  { method: "GET", pattern: /^\/$/, action: "dashboard.view", handler: p.dashboard },
+  { method: "GET", pattern: /^\/inbox$/, action: "inbox.view", handler: p.inbox },
+  { method: "POST", pattern: new RegExp(`^/inbox/(?<id>${UUIDISH})/import$`), action: "inbox.import", handler: p.importPost },
+  { method: "POST", pattern: new RegExp(`^/inbox/(?<id>${UUIDISH})/dismiss$`), action: "inbox.dismiss", handler: p.dismissPost },
+  { method: "GET", pattern: /^\/orders$/, action: "orders.view", handler: p.ordersList },
+  { method: "GET", pattern: /^\/orders\/new$/, action: "orders.create", handler: p.orderNewForm },
+  { method: "POST", pattern: /^\/orders\/new$/, action: "orders.create", handler: p.orderNewPost },
+  { method: "GET", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})$`), action: "orders.view", handler: p.orderDetail },
+  { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/details$`), action: "orders.edit", handler: p.detailsPost },
+  { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/transition$`), action: "orders.transition", handler: p.transitionPost },
+];

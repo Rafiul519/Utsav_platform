@@ -1,0 +1,22 @@
+{
+  "name": "utsav-admin",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  // Admin is the only Worker with every binding (Architecture 5).
+  "d1_databases": [
+    { "binding": "CORE_DB", "database_name": "utsav-core-db", "database_id": "REPLACE_WITH_ID", "migrations_dir": "../../migrations/core" },
+    { "binding": "INTAKE_DB", "database_name": "utsav-intake-db", "database_id": "REPLACE_WITH_ID" }
+  ],
+  "r2_buckets": [
+    { "binding": "PRIVATE", "bucket_name": "utsav-private" },
+    { "binding": "PUBLISHED", "bucket_name": "utsav-published" }
+  ],
+  "triggers": { "crons": ["*/5 * * * *", "0 * * * *", "30 2 * * *"] },
+  "vars": {
+    "ADMIN_ORIGIN": "https://admin.example.com",
+    "ACCESS_TEAM_DOMAIN": "yourteam.cloudflareaccess.com",
+    "ACCESS_AUD": "REPLACE_WITH_ACCESS_APPLICATION_AUD_TAG"
+  }
+  // Secrets (wrangler secret put NAME): FORM_TOKEN_KEY, COOKIE_KEYS, BUILD_TOKEN
+}

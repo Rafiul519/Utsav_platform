@@ -4,6 +4,7 @@
     "packages/**/*.ts",
     "apps/intake/**/*.ts",
     "apps/delivery/**/*.ts",
+    "apps/admin/**/*.ts",
     "tests/**/*.ts",
     "templates/**/*.ts",
     "scripts/**/*.ts"
