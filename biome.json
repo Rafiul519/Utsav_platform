@@ -4,10 +4,14 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
-      "security": { "noDangerouslySetInnerHtml": "error" },
-      "suspicious": { "noGlobalEval": "error" }
+      "preset": "recommended",
+      "security": {
+        "noDangerouslySetInnerHtml": "error",
+        "noGlobalEval": "error"
+      }
     }
   },
-  "files": { "ignore": ["dist", "node_modules", ".wrangler", ".astro"] }
+  "files": {
+    "includes": ["**", "!**/dist", "!**/node_modules", "!**/.wrangler", "!**/.astro"]
+  }
 }
