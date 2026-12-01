@@ -44,18 +44,18 @@ export interface Ctx {
 export type Out = { html: string; status?: number } | { redirect: string };
 
 const e = escapeHtml;
-const num = (s: string | undefined): number | null =>
+export const num = (s: string | undefined): number | null =>
   s !== undefined && /^\d{1,7}$/.test(s) ? Number(s) : null;
-const maskPhone = (p: string, role: Role) =>
+export const maskPhone = (p: string, role: Role) =>
   role === "viewer" ? `${p.slice(0, 3)}******${p.slice(-2)}` : p;
 
-async function tok(c: Ctx) {
+export async function tok(c: Ctx) {
   return hidden(
     await issueFormToken(c.env.FORM_TOKEN_KEY, c.staff.id, c.deps.now()),
     c.deps.uuid(),
   );
 }
-const flashFrom = (u: URL) => {
+export const flashFrom = (u: URL) => {
   const m = u.searchParams.get("m");
   const msg = (u.searchParams.get("e") ?? "").slice(0, 200);
   return m === "saved"
@@ -127,7 +127,7 @@ export async function inbox(c: Ctx): Promise<Out> {
   };
 }
 
-function result(c: Ctx, r: { ok: boolean; message?: string }, okTo: string, back: string): Out {
+export function result(_c: Ctx, r: { ok: boolean; message?: string }, okTo: string, back: string): Out {
   return r.ok
     ? { redirect: `${okTo}?m=saved` }
     : {

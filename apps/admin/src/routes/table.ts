@@ -1,5 +1,6 @@
 import type { Action } from "@utsav/shared";
 import * as p from "./pages";
+import * as m from "./pages-manage";
 
 export interface Route {
   method: "GET" | "POST";
@@ -134,5 +135,56 @@ export const ROUTES: Route[] = [
     action: "erasure.run",
     handler: p.erasePost,
   },
+  { method: "GET", pattern: /^\/customers$/, action: "customers.view", handler: m.customersList },
+  {
+    method: "GET",
+    pattern: new RegExp(`^/customers/(?<id>${UUIDISH})$`),
+    action: "customers.view",
+    handler: m.customerDetail,
+  },
+  { method: "GET", pattern: /^\/pricing$/, action: "pricing.view", handler: m.pricingPage },
+  { method: "POST", pattern: /^\/pricing\/new$/, action: "pricing.edit", handler: m.pricingNewPost },
+  {
+    method: "POST",
+    pattern: new RegExp(`^/pricing/(?<id>${UUIDISH})/edit$`),
+    action: "pricing.edit",
+    handler: m.pricingEditPost,
+  },
+  {
+    method: "POST",
+    pattern: new RegExp(`^/pricing/(?<id>${UUIDISH})/status$`),
+    action: "pricing.edit",
+    handler: m.pricingStatusPost,
+  },
+  { method: "GET", pattern: /^\/problems$/, action: "problems.view", handler: m.problemsPage },
+  {
+    method: "POST",
+    pattern: new RegExp(`^/problems/(?<id>${UUIDISH})/status$`),
+    action: "problems.act",
+    handler: m.problemStatusPost,
+  },
+  { method: "GET", pattern: /^\/reports$/, action: "reports.view", handler: m.reportsPage },
+  { method: "GET", pattern: /^\/templates$/, action: "templates.view", handler: m.templatesPage },
+  {
+    method: "POST",
+    pattern: new RegExp(`^/templates/(?<id>${UUIDISH})/status$`),
+    action: "templates.activate",
+    handler: m.templateStatusPost,
+  },
+  { method: "GET", pattern: /^\/staff$/, action: "staff.manage", handler: m.staffPage },
+  { method: "POST", pattern: /^\/staff\/new$/, action: "staff.manage", handler: m.staffNewPost },
+  {
+    method: "POST",
+    pattern: new RegExp(`^/staff/(?<id>${UUIDISH})/role$`),
+    action: "staff.manage",
+    handler: m.staffRolePost,
+  },
+  {
+    method: "POST",
+    pattern: new RegExp(`^/staff/(?<id>${UUIDISH})/status$`),
+    action: "staff.manage",
+    handler: m.staffStatusPost,
+  },
+  { method: "GET", pattern: /^\/audit$/, action: "audit.view", handler: m.auditPage },
   { method: "GET", pattern: /^\/health$/, action: "health.view", handler: p.healthPage },
 ];

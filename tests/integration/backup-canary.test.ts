@@ -307,7 +307,7 @@ describe("runScheduled", () => {
         u.includes("backblazeb2") ? b2.fetch(u, i) : new Response("", { status: 200 }),
     };
     expect(await runScheduled(CRON_5MIN, env, deps, "r")).toEqual(["canary", "approvals-import"]);
-    expect(await runScheduled(CRON_HOURLY, env, deps, "r")).toEqual(["reconcile"]);
+    expect(await runScheduled(CRON_HOURLY, env, deps, "r")).toEqual(["reconcile", "problems-fold"]);
     s.clock.now = new Date("2026-12-02T21:00:00Z"); // a Wednesday
     expect(await runScheduled(CRON_DAILY, env, deps, "r")).toEqual(["daily-jobs", "backup"]);
     s.clock.now = new Date("2026-12-06T21:00:00Z"); // a Sunday
@@ -319,6 +319,6 @@ describe("runScheduled", () => {
     expect(await runScheduled("1 2 3 4 5", env, deps, "r")).toEqual([]);
     const failed = count(s.core, "SELECT COUNT(*) n FROM job_runs WHERE status='failed'");
     expect(failed).toBe(0);
-    expect(count(s.core, "SELECT COUNT(*) n FROM job_runs")).toBe(2 + 1 + 2 + 3);
+    expect(count(s.core, "SELECT COUNT(*) n FROM job_runs")).toBe(2 + 2 + 2 + 3);
   });
 });

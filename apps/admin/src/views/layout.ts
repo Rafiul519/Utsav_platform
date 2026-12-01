@@ -44,6 +44,13 @@ const NAV: Array<{ href: string; label: string; action: Parameters<typeof can>[1
   { href: "/", label: "Dashboard", action: "dashboard.view" },
   { href: "/inbox", label: "Inbox", action: "inbox.view" },
   { href: "/orders", label: "Orders", action: "orders.view" },
+  { href: "/customers", label: "Customers", action: "customers.view" },
+  { href: "/problems", label: "Problems", action: "problems.view" },
+  { href: "/reports", label: "Reports", action: "reports.view" },
+  { href: "/pricing", label: "Pricing", action: "pricing.view" },
+  { href: "/templates", label: "Templates", action: "templates.view" },
+  { href: "/staff", label: "Staff", action: "staff.manage" },
+  { href: "/audit", label: "Audit", action: "audit.view" },
   { href: "/health", label: "Health", action: "health.view" },
 ];
 

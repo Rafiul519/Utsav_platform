@@ -1,4 +1,5 @@
 import type { Deps, Env } from "../env";
+import { foldProblems } from "../services/problems.service";
 import { backupJob, restoreCheck } from "./backup";
 import { canaryJob } from "./canary";
 import { runScheduledErasure } from "./erase";
@@ -46,6 +47,7 @@ export async function runScheduled(
       ...(await checkPointers(env, requestId, deps)),
       ...(await expirySweep(env, requestId, deps)),
     }));
+    await run("problems-fold", async () => ({ ...(await foldProblems(env, deps)) }));
   } else if (cron === CRON_DAILY) {
     await run("daily-jobs", async () => ({
       ...(await expirySweep(env, requestId, deps)),

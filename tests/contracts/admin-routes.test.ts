@@ -42,4 +42,23 @@ describe("admin route table (deny by default)", () => {
     expect(minRoleFor("health.view")).toBe("viewer");
     expect(need("erase", "erasure.run")).toBe(true);
   });
+  it("C3a screens use the documented minimum roles", () => {
+    const find = (m: string, path: string) =>
+      ROUTES.find((r) => r.method === m && r.pattern.source.replace(/\\/g, "") === path);
+    expect(find("GET", "^/staff$")?.action).toBe("staff.manage");
+    expect(find("GET", "^/audit$")?.action).toBe("audit.view");
+    expect(find("GET", "^/customers$")?.action).toBe("customers.view");
+    expect(minRoleFor("staff.manage")).toBe("owner");
+    expect(minRoleFor("audit.view")).toBe("owner");
+    expect(minRoleFor("pricing.edit")).toBe("owner");
+    expect(minRoleFor("templates.activate")).toBe("owner");
+    expect(minRoleFor("problems.act")).toBe("operator");
+    expect(minRoleFor("customers.view")).toBe("viewer");
+  });
+  it("every POST of the staff and pricing screens needs an owner", () => {
+    for (const r of ROUTES.filter(
+      (x) => x.method === "POST" && /\/(staff|pricing|templates)\b/.test(x.pattern.source.replace(/\\/g, "")),
+    ))
+      expect(minRoleFor(r.action), r.pattern.source).toBe("owner");
+  });
 });
