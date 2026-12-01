@@ -1,5 +1,5 @@
-import { base64UrlToBytes } from "@utsav/shared";
 import type { Role } from "@utsav/shared";
+import { base64UrlToBytes } from "@utsav/shared";
 import type { Deps, Env, JwkWithKid, Staff } from "../env";
 
 export interface AccessClaims {
@@ -47,8 +47,19 @@ export async function verifyAccessJwt(
 
   let ok = false;
   try {
-    const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-    ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, base64UrlToBytes(s), enc.encode(`${h}.${p}`));
+    const key = await crypto.subtle.importKey(
+      "jwk",
+      jwk,
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+      false,
+      ["verify"],
+    );
+    ok = await crypto.subtle.verify(
+      "RSASSA-PKCS1-v1_5",
+      key,
+      base64UrlToBytes(s),
+      enc.encode(`${h}.${p}`),
+    );
   } catch {
     return null;
   }
@@ -70,10 +81,16 @@ export type AuthResult = { ok: true; staff: Staff } | { ok: false; status: 401 |
 /** Steps 1 to 3 of Design 9.1: Access token, then the staff allow-list. Unknown or disabled people get 403. */
 export async function authenticate(req: Request, env: Env, deps: Deps): Promise<AuthResult> {
   const token = req.headers.get("Cf-Access-Jwt-Assertion") ?? "";
-  const claims = await verifyAccessJwt(token, { teamDomain: env.ACCESS_TEAM_DOMAIN, aud: env.ACCESS_AUD }, deps).catch(() => null);
+  const claims = await verifyAccessJwt(
+    token,
+    { teamDomain: env.ACCESS_TEAM_DOMAIN, aud: env.ACCESS_AUD },
+    deps,
+  ).catch(() => null);
   if (!claims) return { ok: false, status: 401 };
 
-  const row = await env.CORE_DB.prepare("SELECT id, email, name, role, status FROM staff_users WHERE email = ?")
+  const row = await env.CORE_DB.prepare(
+    "SELECT id, email, name, role, status FROM staff_users WHERE email = ?",
+  )
     .bind(claims.email.toLowerCase())
     .first<{ id: string; email: string; name: string; role: Role; status: string }>();
   if (!row || row.status !== "active") return { ok: false, status: 403 };

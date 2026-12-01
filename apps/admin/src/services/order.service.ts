@@ -1,11 +1,11 @@
 import {
-  type OrderStatus,
-  type Role,
-  type TemplateManifest,
   checkTransition,
   manifestToZod,
   needsNote,
   normalizeIndiaPhone,
+  type OrderStatus,
+  type Role,
+  type TemplateManifest,
 } from "@utsav/shared";
 import type { Deps, Staff } from "../env";
 import { auditStmt, idemStmt, readIdem } from "../lib/audit";
@@ -13,9 +13,16 @@ import { addDays, isoUtc } from "../lib/time";
 
 export type Result<T> =
   | { ok: true; value: T; replay?: boolean }
-  | { ok: false; code: "validation" | "not_found" | "conflict" | "not_allowed" | "duplicate_warning"; message: string };
+  | {
+      ok: false;
+      code: "validation" | "not_found" | "conflict" | "not_allowed" | "duplicate_warning";
+      message: string;
+    };
 
-const fail = (code: Extract<Result<never>, { ok: false }>["code"], message: string): Result<never> => ({
+const fail = (
+  code: Extract<Result<never>, { ok: false }>["code"],
+  message: string,
+): Result<never> => ({
   ok: false,
   code,
   message,
@@ -55,8 +62,10 @@ export interface NewOrderInput {
 function validateNew(i: NewOrderInput): string | null {
   if (!i.name.trim() || i.name.trim().length > 80) return "Name 1 se 80 akshar ka hona chahiye.";
   if (!normalizeIndiaPhone(i.phone)) return "Phone number sahi nahi hai.";
-  if (!Number.isInteger(i.lifetimeDays) || i.lifetimeDays < 1 || i.lifetimeDays > 3650) return "Din 1 se 3650 ke beech hone chahiye.";
-  if (i.priceAmountInr !== null && (!Number.isInteger(i.priceAmountInr) || i.priceAmountInr < 0)) return "Price sahi nahi hai.";
+  if (!Number.isInteger(i.lifetimeDays) || i.lifetimeDays < 1 || i.lifetimeDays > 3650)
+    return "Din 1 se 3650 ke beech hone chahiye.";
+  if (i.priceAmountInr !== null && (!Number.isInteger(i.priceAmountInr) || i.priceAmountInr < 0))
+    return "Price sahi nahi hai.";
   if (i.consentChannel !== "web_form" && !(i.consentNote && i.consentNote.trim().length > 0))
     return "Consent ka note likhna zaroori hai (customer ne kab/kaise haan kaha).";
   if (i.consentNote && i.consentNote.length > 500) return "Note 500 akshar se chhota rakhein.";
@@ -74,7 +83,11 @@ export async function createOrder(
   const db = env.CORE_DB;
   const scope = `order.create:${staff.id}`;
 
-  const prev = await readIdem<{ orderId: string; refCode: string }>(db, scope, input.idempotencyKey);
+  const prev = await readIdem<{ orderId: string; refCode: string }>(
+    db,
+    scope,
+    input.idempotencyKey,
+  );
   if (prev) return { ok: true, value: prev, replay: true };
 
   const bad = validateNew(input);
@@ -86,7 +99,12 @@ export async function createOrder(
       .prepare("SELECT id, ref_code FROM orders WHERE source_ref = ?")
       .bind(input.sourceRef)
       .first<{ id: string; ref_code: string }>();
-    if (existing) return { ok: true, value: { orderId: existing.id, refCode: existing.ref_code }, replay: true };
+    if (existing)
+      return {
+        ok: true,
+        value: { orderId: existing.id, refCode: existing.ref_code },
+        replay: true,
+      };
   }
 
   const tv = await resolveTemplateVersion(db, input.templateSlug);
@@ -105,7 +123,11 @@ export async function createOrder(
       )
       .bind(cust.id)
       .first<{ ref_code: string }>();
-    if (open) return fail("duplicate_warning", `Is number ka order ${open.ref_code} pehle se khula hai. Phir bhi naya banana hai to tick karein.`);
+    if (open)
+      return fail(
+        "duplicate_warning",
+        `Is number ka order ${open.ref_code} pehle se khula hai. Phir bhi naya banana hai to tick karein.`,
+      );
   }
 
   const now = isoUtc(deps.now());
@@ -117,7 +139,9 @@ export async function createOrder(
   if (!cust) {
     stmts.push(
       db
-        .prepare("INSERT INTO customers (id, name, phone_e164, created_at, updated_at) VALUES (?,?,?,?,?)")
+        .prepare(
+          "INSERT INTO customers (id, name, phone_e164, created_at, updated_at) VALUES (?,?,?,?,?)",
+        )
         .bind(customerId, input.name.trim(), phone, now, now),
     );
   }
@@ -131,7 +155,20 @@ export async function createOrder(
          SELECT ?, 'DC-' || (SELECT value FROM counters WHERE name = 'order'), ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?
          WHERE changes() > 0`,
       )
-      .bind(orderId, customerId, input.source, input.sourceRef ?? null, tv.id, input.lang, now, input.lifetimeDays, input.priceAmountInr, staff.id, now, now),
+      .bind(
+        orderId,
+        customerId,
+        input.source,
+        input.sourceRef ?? null,
+        tv.id,
+        input.lang,
+        now,
+        input.lifetimeDays,
+        input.priceAmountInr,
+        staff.id,
+        now,
+        now,
+      ),
   );
   stmts.push(
     db
@@ -147,7 +184,14 @@ export async function createOrder(
         `INSERT INTO consents (id, subject_type, subject_id, text_version, channel, evidence_note, given_at)
          SELECT ?, 'order', ?, ?, ?, ?, ? WHERE changes() > 0`,
       )
-      .bind(deps.uuid(), orderId, CONSENT_TEXT_VERSION, input.consentChannel, input.consentNote?.trim() ?? null, input.consentGivenAt ?? now),
+      .bind(
+        deps.uuid(),
+        orderId,
+        CONSENT_TEXT_VERSION,
+        input.consentChannel,
+        input.consentNote?.trim() ?? null,
+        input.consentGivenAt ?? now,
+      ),
   );
   stmts.push(
     auditStmt(db, {
@@ -175,15 +219,25 @@ export async function createOrder(
     await db.batch(stmts);
   } catch {
     // Double click or a race: the idempotency key or source_ref already exists.
-    const again = await readIdem<{ orderId: string; refCode: string }>(db, scope, input.idempotencyKey);
+    const again = await readIdem<{ orderId: string; refCode: string }>(
+      db,
+      scope,
+      input.idempotencyKey,
+    );
     if (again) return { ok: true, value: again, replay: true };
     if (input.sourceRef) {
-      const ex = await db.prepare("SELECT id, ref_code FROM orders WHERE source_ref = ?").bind(input.sourceRef).first<{ id: string; ref_code: string }>();
+      const ex = await db
+        .prepare("SELECT id, ref_code FROM orders WHERE source_ref = ?")
+        .bind(input.sourceRef)
+        .first<{ id: string; ref_code: string }>();
       if (ex) return { ok: true, value: { orderId: ex.id, refCode: ex.ref_code }, replay: true };
     }
     return fail("conflict", "Order nahi ban paya. Dobara try karein.");
   }
-  const row = await db.prepare("SELECT ref_code FROM orders WHERE id = ?").bind(orderId).first<{ ref_code: string }>();
+  const row = await db
+    .prepare("SELECT ref_code FROM orders WHERE id = ?")
+    .bind(orderId)
+    .first<{ ref_code: string }>();
   result.refCode = row?.ref_code ?? "";
   return { ok: true, value: result };
 }
@@ -192,28 +246,46 @@ export async function createOrder(
 export async function importEnquiry(
   env: { CORE_DB: D1Database; INTAKE_DB: D1Database },
   staff: Staff,
-  input: { enquiryId: string; templateSlug?: string; lang: "en" | "hi"; lifetimeDays: number; priceAmountInr: number | null; idempotencyKey: string; ackDuplicate?: boolean },
+  input: {
+    enquiryId: string;
+    templateSlug?: string;
+    lang: "en" | "hi";
+    lifetimeDays: number;
+    priceAmountInr: number | null;
+    idempotencyKey: string;
+    ackDuplicate?: boolean;
+  },
   requestId: string,
   deps: Pick<Deps, "now" | "uuid">,
 ): Promise<Result<{ orderId: string; refCode: string }>> {
-  const enq = await env.INTAKE_DB
-    .prepare("SELECT id, ref_code, name, phone_e164, template_slug, consent_at, status FROM enquiries WHERE id = ?")
+  const enq = await env.INTAKE_DB.prepare(
+    "SELECT id, ref_code, name, phone_e164, template_slug, consent_at, status FROM enquiries WHERE id = ?",
+  )
     .bind(input.enquiryId)
-    .first<{ id: string; ref_code: string; name: string; phone_e164: string; template_slug: string; consent_at: string; status: string }>();
+    .first<{
+      id: string;
+      ref_code: string;
+      name: string;
+      phone_e164: string;
+      template_slug: string;
+      consent_at: string;
+      status: string;
+    }>();
   if (!enq) return fail("not_found", "Enquiry nahi mili.");
   if (enq.status === "dismissed") return fail("validation", "Yeh enquiry dismiss ho chuki hai.");
   if (enq.status === "imported") {
     // Already imported (double click, or a second tab): return the SAME order. The enquiry is blanked now,
     // so we must not try to build a new order from it.
-    const done = await env.CORE_DB
-      .prepare("SELECT id, ref_code FROM orders WHERE source_ref = ?")
+    const done = await env.CORE_DB.prepare("SELECT id, ref_code FROM orders WHERE source_ref = ?")
       .bind(enq.id)
       .first<{ id: string; ref_code: string }>();
-    if (done) return { ok: true, value: { orderId: done.id, refCode: done.ref_code }, replay: true };
+    if (done)
+      return { ok: true, value: { orderId: done.id, refCode: done.ref_code }, replay: true };
   }
 
   const slug = enq.template_slug === "general" ? input.templateSlug : enq.template_slug;
-  if (!slug || slug === "general") return fail("validation", "Is enquiry ke liye template chuniye.");
+  if (!slug || slug === "general")
+    return fail("validation", "Is enquiry ke liye template chuniye.");
 
   const res = await createOrder(
     env,
@@ -238,8 +310,9 @@ export async function importEnquiry(
   if (!res.ok) return res;
 
   // Personal fields are blanked once they live in core_db (Design 4.5). Safe to repeat.
-  await env.INTAKE_DB
-    .prepare("UPDATE enquiries SET status='imported', imported_order_ref=?, name='', phone_e164='', message=NULL WHERE id=?")
+  await env.INTAKE_DB.prepare(
+    "UPDATE enquiries SET status='imported', imported_order_ref=?, name='', phone_e164='', message=NULL WHERE id=?",
+  )
     .bind(res.value.refCode, enq.id)
     .run();
   return res;
@@ -252,14 +325,26 @@ export async function dismissEnquiry(
   requestId: string,
   deps: Pick<Deps, "now" | "uuid">,
 ): Promise<Result<null>> {
-  const r = await env.INTAKE_DB
-    .prepare("UPDATE enquiries SET status='dismissed', name='', phone_e164='', message=NULL WHERE id=? AND status='new'")
+  const r = await env.INTAKE_DB.prepare(
+    "UPDATE enquiries SET status='dismissed', name='', phone_e164='', message=NULL WHERE id=? AND status='new'",
+  )
     .bind(enquiryId)
     .run();
-  if (!r.meta.changes) return fail("not_found", "Enquiry nahi mili ya pehle hi handle ho chuki hai.");
-  await env.CORE_DB
-    .prepare("INSERT INTO audit_log (id, at, staff_id, action, entity_type, entity_id, detail, request_id) VALUES (?,?,?,?,?,?,?,?)")
-    .bind(deps.uuid(), isoUtc(deps.now()), staff.id, "enquiry.dismiss", "enquiry", enquiryId, "{}", requestId)
+  if (!r.meta.changes)
+    return fail("not_found", "Enquiry nahi mili ya pehle hi handle ho chuki hai.");
+  await env.CORE_DB.prepare(
+    "INSERT INTO audit_log (id, at, staff_id, action, entity_type, entity_id, detail, request_id) VALUES (?,?,?,?,?,?,?,?)",
+  )
+    .bind(
+      deps.uuid(),
+      isoUtc(deps.now()),
+      staff.id,
+      "enquiry.dismiss",
+      "enquiry",
+      enquiryId,
+      "{}",
+      requestId,
+    )
     .run();
   return { ok: true, value: null };
 }
@@ -275,13 +360,23 @@ interface OrderRow {
 export async function transitionOrder(
   env: { CORE_DB: D1Database },
   staff: Staff,
-  input: { orderId: string; to: OrderStatus; expectedVersion: number; note?: string; idempotencyKey: string },
+  input: {
+    orderId: string;
+    to: OrderStatus;
+    expectedVersion: number;
+    note?: string;
+    idempotencyKey: string;
+  },
   requestId: string,
   deps: Pick<Deps, "now" | "uuid">,
 ): Promise<Result<{ status: OrderStatus; version: number }>> {
   const db = env.CORE_DB;
   const scope = `order.transition:${input.orderId}`;
-  const prev = await readIdem<{ status: OrderStatus; version: number }>(db, scope, input.idempotencyKey);
+  const prev = await readIdem<{ status: OrderStatus; version: number }>(
+    db,
+    scope,
+    input.idempotencyKey,
+  );
   if (prev) return { ok: true, value: prev, replay: true };
 
   const order = await db
@@ -290,10 +385,19 @@ export async function transitionOrder(
     .first<OrderRow>();
   if (!order) return fail("not_found", "Order nahi mila.");
   if (order.version !== input.expectedVersion)
-    return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karke dobara dekhein.");
+    return fail(
+      "conflict",
+      "Yeh order kisi aur ne badal diya hai. Page reload karke dobara dekhein.",
+    );
 
   const chk = checkTransition(order.status, input.to, staff.role as Role);
-  if (!chk.ok) return fail("not_allowed", chk.reason === "role_not_allowed" ? "Is badlav ki permission aapko nahi hai." : "Yeh badlav allowed nahi hai.");
+  if (!chk.ok)
+    return fail(
+      "not_allowed",
+      chk.reason === "role_not_allowed"
+        ? "Is badlav ki permission aapko nahi hai."
+        : "Yeh badlav allowed nahi hai.",
+    );
 
   // Part A handles only these moves. The rest belong to Part B (preview, approval, publish, withdraw...).
   const partA: Array<[OrderStatus, OrderStatus]> = [
@@ -311,7 +415,8 @@ export async function transitionOrder(
     return fail("not_allowed", "Yeh badlav is screen se nahi hota (agle bhag me aayega).");
 
   const note = input.note?.trim() ?? "";
-  if (needsNote(order.status, input.to) && !note) return fail("validation", "Is badlav ke liye note likhna zaroori hai.");
+  if (needsNote(order.status, input.to) && !note)
+    return fail("validation", "Is badlav ke liye note likhna zaroori hai.");
   if (note.length > 500) return fail("validation", "Note 500 akshar se chhota rakhein.");
 
   const now = deps.now();
@@ -321,17 +426,24 @@ export async function transitionOrder(
 
   if (input.to === "building") {
     if (order.status === "collecting") {
-      const tv = await db.prepare("SELECT manifest FROM template_versions WHERE id = ?").bind(order.template_version_id).first<{ manifest: string }>();
+      const tv = await db
+        .prepare("SELECT manifest FROM template_versions WHERE id = ?")
+        .bind(order.template_version_id)
+        .first<{ manifest: string }>();
       if (!tv) return fail("validation", "Template version nahi mili.");
       const manifest = JSON.parse(tv.manifest) as TemplateManifest;
       const parsed = manifestToZod(manifest).safeParse(JSON.parse(order.data));
-      if (!parsed.success) return fail("validation", "Order ki details poori/sahi nahi hain. Pehle details bharein.");
+      if (!parsed.success)
+        return fail("validation", "Order ki details poori/sahi nahi hain. Pehle details bharein.");
       const ready = await db
         .prepare("SELECT COUNT(*) AS n FROM media WHERE order_id = ? AND status = 'ready'")
         .bind(order.id)
         .first<{ n: number }>();
       if ((ready?.n ?? 0) < manifest.media.photoMin)
-        return fail("validation", `Kam se kam ${manifest.media.photoMin} photo ready honi chahiye.`);
+        return fail(
+          "validation",
+          `Kam se kam ${manifest.media.photoMin} photo ready honi chahiye.`,
+        );
       clockSql = ", clock_started_at = ?, clock_kind = ?";
       clockArgs.push(nowIso, "first_delivery");
     } else {
@@ -375,11 +487,19 @@ export async function transitionOrder(
   try {
     res = (await db.batch(stmts)) as typeof res;
   } catch {
-    const again = await readIdem<{ status: OrderStatus; version: number }>(db, scope, input.idempotencyKey);
+    const again = await readIdem<{ status: OrderStatus; version: number }>(
+      db,
+      scope,
+      input.idempotencyKey,
+    );
     if (again) return { ok: true, value: again, replay: true };
     return fail("conflict", "Badlav nahi ho paya. Dobara try karein.");
   }
-  if (!res[0]?.meta?.changes) return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karke dobara dekhein.");
+  if (!res[0]?.meta?.changes)
+    return fail(
+      "conflict",
+      "Yeh order kisi aur ne badal diya hai. Page reload karke dobara dekhein.",
+    );
   return { ok: true, value: out };
 }
 
@@ -387,7 +507,15 @@ export async function transitionOrder(
 export async function saveDetails(
   env: { CORE_DB: D1Database },
   staff: Staff,
-  input: { orderId: string; expectedVersion: number; data: Record<string, unknown>; clearKeys?: string[]; lifetimeDays?: number; priceAmountInr?: number | null; idempotencyKey: string },
+  input: {
+    orderId: string;
+    expectedVersion: number;
+    data: Record<string, unknown>;
+    clearKeys?: string[];
+    lifetimeDays?: number;
+    priceAmountInr?: number | null;
+    idempotencyKey: string;
+  },
   requestId: string,
   deps: Pick<Deps, "now" | "uuid">,
 ): Promise<Result<{ version: number }>> {
@@ -399,26 +527,42 @@ export async function saveDetails(
   const order = await db
     .prepare("SELECT id, status, version, template_version_id, data FROM orders WHERE id = ?")
     .bind(input.orderId)
-    .first<{ id: string; status: OrderStatus; version: number; template_version_id: string; data: string }>();
+    .first<{
+      id: string;
+      status: OrderStatus;
+      version: number;
+      template_version_id: string;
+      data: string;
+    }>();
   if (!order) return fail("not_found", "Order nahi mila.");
   if (!["new", "collecting", "building", "in_preview"].includes(order.status))
     return fail("not_allowed", "Is status me details badli nahi ja sakti.");
-  if (order.version !== input.expectedVersion) return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karein.");
+  if (order.version !== input.expectedVersion)
+    return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karein.");
 
-  const tv = await db.prepare("SELECT manifest FROM template_versions WHERE id = ?").bind(order.template_version_id).first<{ manifest: string }>();
+  const tv = await db
+    .prepare("SELECT manifest FROM template_versions WHERE id = ?")
+    .bind(order.template_version_id)
+    .first<{ manifest: string }>();
   if (!tv) return fail("validation", "Template version nahi mili.");
   const manifest = JSON.parse(tv.manifest) as TemplateManifest;
   // Partial check: every given key must be valid; missing required fields are allowed until the build step.
   // Merge over what is saved (photo fields are not on this form and must survive), then drop cleared keys.
-  const merged: Record<string, unknown> = { ...(JSON.parse(order.data) as Record<string, unknown>), ...input.data };
+  const merged: Record<string, unknown> = {
+    ...(JSON.parse(order.data) as Record<string, unknown>),
+    ...input.data,
+  };
   for (const k of input.clearKeys ?? []) delete merged[k];
   const parsed = manifestToZod(manifest).partial().safeParse(merged);
-  if (!parsed.success) return fail("validation", "Kuch fields sahi nahi hain. Dobara check karein.");
+  if (!parsed.success)
+    return fail("validation", "Kuch fields sahi nahi hain. Dobara check karein.");
 
   const lifetime = input.lifetimeDays;
-  if (lifetime !== undefined && (!Number.isInteger(lifetime) || lifetime < 1 || lifetime > 3650)) return fail("validation", "Din 1 se 3650 ke beech hone chahiye.");
+  if (lifetime !== undefined && (!Number.isInteger(lifetime) || lifetime < 1 || lifetime > 3650))
+    return fail("validation", "Din 1 se 3650 ke beech hone chahiye.");
   const price = input.priceAmountInr;
-  if (price != null && (!Number.isInteger(price) || price < 0)) return fail("validation", "Price sahi nahi hai.");
+  if (price != null && (!Number.isInteger(price) || price < 0))
+    return fail("validation", "Price sahi nahi hai.");
 
   const now = isoUtc(deps.now());
   const out = { version: order.version + 1 };
@@ -430,8 +574,26 @@ export async function saveDetails(
            updated_at = ?, version = version + 1
          WHERE id = ? AND status = ? AND version = ?`,
       )
-      .bind(JSON.stringify(parsed.data), lifetime ?? null, price === undefined ? 0 : 1, price ?? null, now, order.id, order.status, order.version),
-    auditStmt(db, { id: deps.uuid(), at: now, staffId: staff.id, action: "order.details", entityType: "order", entityId: order.id, detail: {}, requestId }),
+      .bind(
+        JSON.stringify(parsed.data),
+        lifetime ?? null,
+        price === undefined ? 0 : 1,
+        price ?? null,
+        now,
+        order.id,
+        order.status,
+        order.version,
+      ),
+    auditStmt(db, {
+      id: deps.uuid(),
+      at: now,
+      staffId: staff.id,
+      action: "order.details",
+      entityType: "order",
+      entityId: order.id,
+      detail: {},
+      requestId,
+    }),
     idemStmt(db, scope, input.idempotencyKey, out, now),
   ];
   let res: Array<{ meta?: { changes?: number } }>;
@@ -442,7 +604,8 @@ export async function saveDetails(
     if (again) return { ok: true, value: again, replay: true };
     return fail("conflict", "Save nahi ho paya. Dobara try karein.");
   }
-  if (!res[0]?.meta?.changes) return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karein.");
+  if (!res[0]?.meta?.changes)
+    return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karein.");
   return { ok: true, value: out };
 }
 
@@ -460,17 +623,35 @@ export async function setPayment(
   const scope = `order.payment:${input.orderId}`;
   const prev = await readIdem<{ version: number }>(db, scope, input.idempotencyKey);
   if (prev) return { ok: true, value: prev, replay: true };
-  if (!(PAYMENT_VALUES as readonly string[]).includes(input.payment)) return fail("validation", "Payment status sahi nahi hai.");
-  const o = await db.prepare("SELECT status, version FROM orders WHERE id = ?").bind(input.orderId).first<{ status: OrderStatus; version: number }>();
+  if (!(PAYMENT_VALUES as readonly string[]).includes(input.payment))
+    return fail("validation", "Payment status sahi nahi hai.");
+  const o = await db
+    .prepare("SELECT status, version FROM orders WHERE id = ?")
+    .bind(input.orderId)
+    .first<{ status: OrderStatus; version: number }>();
   if (!o) return fail("not_found", "Order nahi mila.");
   if (o.status === "erased") return fail("not_allowed", "Erased order badla nahi ja sakta.");
-  if (o.version !== input.expectedVersion) return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karein.");
+  if (o.version !== input.expectedVersion)
+    return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karein.");
   const now = isoUtc(deps.now());
   const out = { version: o.version + 1 };
   const res = (await db
     .batch([
-      db.prepare("UPDATE orders SET payment_status=?, updated_at=?, version=version+1 WHERE id=? AND version=?").bind(input.payment, now, input.orderId, o.version),
-      auditStmt(db, { id: deps.uuid(), at: now, staffId: staff.id, action: "order.payment", entityType: "order", entityId: input.orderId, detail: { to: input.payment }, requestId }),
+      db
+        .prepare(
+          "UPDATE orders SET payment_status=?, updated_at=?, version=version+1 WHERE id=? AND version=?",
+        )
+        .bind(input.payment, now, input.orderId, o.version),
+      auditStmt(db, {
+        id: deps.uuid(),
+        at: now,
+        staffId: staff.id,
+        action: "order.payment",
+        entityType: "order",
+        entityId: input.orderId,
+        detail: { to: input.payment },
+        requestId,
+      }),
       idemStmt(db, scope, input.idempotencyKey, out, now),
     ])
     .catch(() => null)) as Array<{ meta?: { changes?: number } }> | null;

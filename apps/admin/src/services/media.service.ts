@@ -2,11 +2,14 @@ import type { OrderStatus, TemplateManifest } from "@utsav/shared";
 import { sha256Hex } from "@utsav/shared";
 import type { Deps, Env, Staff } from "../env";
 import { auditStmt } from "../lib/audit";
-import { type RejectReason, inspectImage, isWebp } from "../lib/image";
+import { inspectImage, isWebp, type RejectReason } from "../lib/image";
 import { isoUtc } from "../lib/time";
 import type { Result } from "./order.service";
 
-const fail = (code: Extract<Result<never>, { ok: false }>["code"], message: string): Result<never> => ({ ok: false, code, message });
+const fail = (
+  code: Extract<Result<never>, { ok: false }>["code"],
+  message: string,
+): Result<never> => ({ ok: false, code, message });
 
 /** Media may change only while the order is still being built (Architecture 11.3: other states must go back to Building first). */
 const EDITABLE: OrderStatus[] = ["new", "collecting", "building"];
@@ -33,26 +36,43 @@ export async function uploadMedia(
 
   // 1. Authorise
   const order = await db
-    .prepare("SELECT o.id, o.status, tv.manifest FROM orders o JOIN template_versions tv ON tv.id = o.template_version_id WHERE o.id = ?")
+    .prepare(
+      "SELECT o.id, o.status, tv.manifest FROM orders o JOIN template_versions tv ON tv.id = o.template_version_id WHERE o.id = ?",
+    )
     .bind(input.orderId)
     .first<{ id: string; status: OrderStatus; manifest: string }>();
   if (!order) return fail("not_found", "Order nahi mila.");
-  if (!EDITABLE.includes(order.status)) return fail("not_allowed", "Photo badalne ke liye order ko pehle Building mein laayein.");
+  if (!EDITABLE.includes(order.status))
+    return fail("not_allowed", "Photo badalne ke liye order ko pehle Building mein laayein.");
   const manifest = JSON.parse(order.manifest) as TemplateManifest;
   const field = manifest.fields.find((f) => f.key === input.fieldKey);
-  if (!field || (field.type !== "photo" && field.type !== "photos")) return fail("validation", "Yeh photo field nahi hai.");
+  if (!field || (field.type !== "photo" && field.type !== "photos"))
+    return fail("validation", "Yeh photo field nahi hai.");
 
   const live = await db
-    .prepare("SELECT COUNT(*) AS n, COALESCE(SUM(bytes_master),0) AS bytes FROM media WHERE order_id = ? AND status NOT IN ('deleted','rejected')")
+    .prepare(
+      "SELECT COUNT(*) AS n, COALESCE(SUM(bytes_master),0) AS bytes FROM media WHERE order_id = ? AND status NOT IN ('deleted','rejected')",
+    )
     .bind(order.id)
     .first<{ n: number; bytes: number }>();
   const inField = await db
-    .prepare("SELECT COUNT(*) AS n FROM media WHERE order_id = ? AND field_key = ? AND status NOT IN ('deleted','rejected')")
+    .prepare(
+      "SELECT COUNT(*) AS n FROM media WHERE order_id = ? AND field_key = ? AND status NOT IN ('deleted','rejected')",
+    )
     .bind(order.id, input.fieldKey)
     .first<{ n: number }>();
-  const cap = field.type === "photo" ? 1 : Math.min(typeof field.max === "number" ? field.max : manifest.media.photoMax, manifest.media.photoMax, 30);
-  if ((inField?.n ?? 0) >= cap) return fail("validation", `Is field mein sirf ${cap} photo ho sakti hain.`);
-  if ((live?.bytes ?? 0) + input.bytes.length > MAX_ORDER_BYTES) return fail("validation", "Is order ki photos ka total 300 MB se zyada ho jayega.");
+  const cap =
+    field.type === "photo"
+      ? 1
+      : Math.min(
+          typeof field.max === "number" ? field.max : manifest.media.photoMax,
+          manifest.media.photoMax,
+          30,
+        );
+  if ((inField?.n ?? 0) >= cap)
+    return fail("validation", `Is field mein sirf ${cap} photo ho sakti hain.`);
+  if ((live?.bytes ?? 0) + input.bytes.length > MAX_ORDER_BYTES)
+    return fail("validation", "Is order ki photos ka total 300 MB se zyada ho jayega.");
 
   const now = isoUtc(deps.now());
   const id = deps.uuid();
@@ -68,7 +88,10 @@ export async function uploadMedia(
 
   const reject = async (reason: RejectReason): Promise<Result<never>> => {
     await env.PRIVATE.delete(`quarantine/${id}`);
-    await db.prepare("UPDATE media SET status='rejected', reject_reason=? WHERE id=?").bind(reason, id).run();
+    await db
+      .prepare("UPDATE media SET status='rejected', reject_reason=? WHERE id=?")
+      .bind(reason, id)
+      .run();
     return fail("validation", REASON_TEXT[reason]);
   };
 
@@ -110,7 +133,9 @@ export async function uploadMedia(
     await env.PRIVATE.put(`${base}/display.webp`, (out.display as { bytes: Uint8Array }).bytes);
     await env.PRIVATE.put(`${base}/thumb.webp`, (out.thumb as { bytes: Uint8Array }).bytes);
   } catch {
-    await Promise.all(["master", "display", "thumb"].map((n) => env.PRIVATE.delete(`${base}/${n}.webp`)));
+    await Promise.all(
+      ["master", "display", "thumb"].map((n) => env.PRIVATE.delete(`${base}/${n}.webp`)),
+    );
     return reject("could_not_process");
   }
   await db.batch([
@@ -119,8 +144,26 @@ export async function uploadMedia(
         `UPDATE media SET status='ready', master_key=?, display_key=?, thumb_key=?, width=?, height=?, bytes_master=?, sha256=?
          WHERE id=? AND status='processing'`,
       )
-      .bind(`${base}/master.webp`, `${base}/display.webp`, `${base}/thumb.webp`, master.width, master.height, master.bytes.length, sha, id),
-    auditStmt(db, { id: deps.uuid(), at: now, staffId: staff.id, action: "media.upload", entityType: "media", entityId: id, detail: { order: order.id }, requestId }),
+      .bind(
+        `${base}/master.webp`,
+        `${base}/display.webp`,
+        `${base}/thumb.webp`,
+        master.width,
+        master.height,
+        master.bytes.length,
+        sha,
+        id,
+      ),
+    auditStmt(db, {
+      id: deps.uuid(),
+      at: now,
+      staffId: staff.id,
+      action: "media.upload",
+      entityType: "media",
+      entityId: id,
+      detail: { order: order.id },
+      requestId,
+    }),
   ]);
 
   // 7. Delete the upload at once
@@ -137,11 +180,14 @@ export async function deleteMedia(
 ): Promise<Result<{ orderId: string }>> {
   const db = env.CORE_DB;
   const m = await db
-    .prepare("SELECT m.id, m.order_id, m.status, o.status AS ostatus FROM media m JOIN orders o ON o.id = m.order_id WHERE m.id = ?")
+    .prepare(
+      "SELECT m.id, m.order_id, m.status, o.status AS ostatus FROM media m JOIN orders o ON o.id = m.order_id WHERE m.id = ?",
+    )
     .bind(mediaId)
     .first<{ id: string; order_id: string; status: string; ostatus: OrderStatus }>();
   if (!m || m.status === "deleted") return fail("not_found", "Photo nahi mili.");
-  if (!EDITABLE.includes(m.ostatus)) return fail("not_allowed", "Photo hatane ke liye order ko pehle Building mein laayein.");
+  if (!EDITABLE.includes(m.ostatus))
+    return fail("not_allowed", "Photo hatane ke liye order ko pehle Building mein laayein.");
   const now = isoUtc(deps.now());
   await db.batch([
     db
@@ -150,10 +196,24 @@ export async function deleteMedia(
          WHERE id=? AND status <> 'deleted'`,
       )
       .bind(now, m.id),
-    auditStmt(db, { id: deps.uuid(), at: now, staffId: staff.id, action: "media.delete", entityType: "media", entityId: m.id, detail: { order: m.order_id }, requestId }),
+    auditStmt(db, {
+      id: deps.uuid(),
+      at: now,
+      staffId: staff.id,
+      action: "media.delete",
+      entityType: "media",
+      entityId: m.id,
+      detail: { order: m.order_id },
+      requestId,
+    }),
   ]);
   await Promise.all(
-    [`masters/${m.id}/master.webp`, `masters/${m.id}/display.webp`, `masters/${m.id}/thumb.webp`, `quarantine/${m.id}`].map((k) => env.PRIVATE.delete(k)),
+    [
+      `masters/${m.id}/master.webp`,
+      `masters/${m.id}/display.webp`,
+      `masters/${m.id}/thumb.webp`,
+      `quarantine/${m.id}`,
+    ].map((k) => env.PRIVATE.delete(k)),
   );
   return { ok: true, value: { orderId: m.order_id } };
 }
@@ -167,24 +227,52 @@ export async function reorderMedia(
   deps: Pick<Deps, "now" | "uuid">,
 ): Promise<Result<null>> {
   const db = env.CORE_DB;
-  const o = await db.prepare("SELECT status FROM orders WHERE id = ?").bind(input.orderId).first<{ status: OrderStatus }>();
+  const o = await db
+    .prepare("SELECT status FROM orders WHERE id = ?")
+    .bind(input.orderId)
+    .first<{ status: OrderStatus }>();
   if (!o) return fail("not_found", "Order nahi mila.");
-  if (!EDITABLE.includes(o.status)) return fail("not_allowed", "Photo ka order badalne ke liye order ko pehle Building mein laayein.");
+  if (!EDITABLE.includes(o.status))
+    return fail(
+      "not_allowed",
+      "Photo ka order badalne ke liye order ko pehle Building mein laayein.",
+    );
   const rows = (
     await db
-      .prepare("SELECT id FROM media WHERE order_id = ? AND field_key = ? AND status NOT IN ('deleted','rejected')")
+      .prepare(
+        "SELECT id FROM media WHERE order_id = ? AND field_key = ? AND status NOT IN ('deleted','rejected')",
+      )
       .bind(input.orderId, input.fieldKey)
       .all<{ id: string }>()
   ).results;
   const have = new Set(rows.map((r) => r.id));
-  if (input.orderedIds.length !== have.size || new Set(input.orderedIds).size !== have.size || !input.orderedIds.every((i) => have.has(i)))
+  if (
+    input.orderedIds.length !== have.size ||
+    new Set(input.orderedIds).size !== have.size ||
+    !input.orderedIds.every((i) => have.has(i))
+  )
     return fail("validation", "Photos ki list sahi nahi hai.");
   const now = isoUtc(deps.now());
   await db.batch([
-    ...input.orderedIds.map((id, pos) => db.prepare("UPDATE media SET position = ? WHERE id = ? AND order_id = ?").bind(pos, id, input.orderId)),
+    ...input.orderedIds.map((id, pos) =>
+      db
+        .prepare("UPDATE media SET position = ? WHERE id = ? AND order_id = ?")
+        .bind(pos, id, input.orderId),
+    ),
     db
-      .prepare("INSERT INTO audit_log (id, at, staff_id, action, entity_type, entity_id, detail, request_id) VALUES (?,?,?,?,?,?,?,?)")
-      .bind(deps.uuid(), now, staff.id, "media.reorder", "order", input.orderId, JSON.stringify({ count: input.orderedIds.length }), requestId),
+      .prepare(
+        "INSERT INTO audit_log (id, at, staff_id, action, entity_type, entity_id, detail, request_id) VALUES (?,?,?,?,?,?,?,?)",
+      )
+      .bind(
+        deps.uuid(),
+        now,
+        staff.id,
+        "media.reorder",
+        "order",
+        input.orderId,
+        JSON.stringify({ count: input.orderedIds.length }),
+        requestId,
+      ),
   ]);
   return { ok: true, value: null };
 }

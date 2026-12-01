@@ -22,6 +22,25 @@ export interface Env {
   COOKIE_KEYS: string;
   /** Secret. Protects GET /export/site-content (Part C). */
   BUILD_TOKEN: string;
+  /** Public origins used by the canary (Part C2). Optional: a missing one skips that check. */
+  SHOWROOM_ORIGIN?: string;
+  /** Canary site slugs on CUSTOMER_ORIGIN: a live one, a withdrawn one, a password one (Architecture 17.2). */
+  CANARY_LIVE_SLUG?: string;
+  CANARY_LIVE_MARKER?: string;
+  CANARY_WITHDRAWN_SLUG?: string;
+  CANARY_PASSWORD_SLUG?: string;
+  /** Alerts (secrets). Without them alerts are only logged. */
+  TELEGRAM_BOT_TOKEN?: string;
+  ALERT_CHAT_ID?: string;
+  /** Healthchecks.io project ping base, e.g. https://hc-ping.com/<ping-key>. Job name is appended as the slug. */
+  HEALTHCHECK_URL?: string;
+  /** Offsite backup (Backblaze B2, S3 API). All five are needed for backups to run. */
+  B2_ENDPOINT?: string;
+  B2_BUCKET?: string;
+  B2_KEY_ID?: string;
+  B2_APP_KEY?: string;
+  /** Secret. 32 random bytes, base64. Encrypts every backup (AES-256-GCM). */
+  BACKUP_KEY?: string;
 }
 
 export interface Staff {
@@ -48,15 +67,27 @@ export interface Deps {
   slug?: () => string;
   token?: () => string;
   password?: () => string;
+  /** Alert out (Telegram). P1/P2 matter, P3 is information. Never put names, phones or free text in `text`. */
+  notify?: (level: "P1" | "P2" | "P3", text: string) => Promise<void>;
+  /** Heartbeat to the outside dead-man's switch. */
+  ping?: (job: string, ok: boolean) => Promise<void>;
+  /** Outbound HTTP (canary, B2, Telegram). Tests replace it. */
+  fetch?: (input: string, init?: RequestInit) => Promise<Response>;
 }
 
 export interface ImageProcessor {
-  encode(input: Uint8Array, maxLongEdge: number): Promise<{ bytes: Uint8Array; width: number; height: number } | null>;
+  encode(
+    input: Uint8Array,
+    maxLongEdge: number,
+  ): Promise<{ bytes: Uint8Array; width: number; height: number } | null>;
 }
 
 export type RenderFn = (input: {
   data: Record<string, unknown>;
-  media: Record<string, { displayPath: string; thumbPath: string; alt: string; width: number; height: number }>;
+  media: Record<
+    string,
+    { displayPath: string; thumbPath: string; alt: string; width: number; height: number }
+  >;
   lang: "en" | "hi";
   ctx: { siteId: string; buildTime: string; templateVersion: string };
 }) => Record<string, string>;
@@ -78,7 +109,12 @@ export function cloudflareImages(binding: unknown): ImageProcessor | undefined {
   return {
     async encode(input, edge) {
       const stream = new Response(input as BodyInit).body as ReadableStream;
-      const res = (await b.input(stream).transform({ width: edge, height: edge, fit: "scale-down" }).output({ format: "image/webp", quality: 85 })).response();
+      const res = (
+        await b
+          .input(stream)
+          .transform({ width: edge, height: edge, fit: "scale-down" })
+          .output({ format: "image/webp", quality: 85 })
+      ).response();
       const bytes = new Uint8Array(await res.arrayBuffer());
       const info = inspectImage(bytes);
       return info.ok ? { bytes, width: info.width, height: info.height } : null;
@@ -91,7 +127,12 @@ export const defaultDeps: Deps = {
   uuid: () => crypto.randomUUID(),
   render: lookupRender,
   jwks: async (team, force) => {
-    if (!force && jwksCache && jwksCache.team === team && Date.now() - jwksCache.at < 60 * 60 * 1000) {
+    if (
+      !force &&
+      jwksCache &&
+      jwksCache.team === team &&
+      Date.now() - jwksCache.at < 60 * 60 * 1000
+    ) {
       return jwksCache.keys;
     }
     const res = await fetch(`https://${team}/cdn-cgi/access/certs`);

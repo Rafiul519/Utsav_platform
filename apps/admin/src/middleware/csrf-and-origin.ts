@@ -13,7 +13,13 @@ export function isSameOrigin(req: Request, adminOrigin: string): boolean {
 }
 
 async function mac(key: string, data: string): Promise<string> {
-  const k = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const k = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(key),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
   return bytesToBase64Url(new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(data))));
 }
 
@@ -23,7 +29,12 @@ export async function issueFormToken(key: string, staffId: string, now: Date): P
   return `${exp}.${await mac(key, `${staffId}.${exp}`)}`;
 }
 
-export async function verifyFormToken(key: string, staffId: string, token: string, now: Date): Promise<boolean> {
+export async function verifyFormToken(
+  key: string,
+  staffId: string,
+  token: string,
+  now: Date,
+): Promise<boolean> {
   const dot = token.indexOf(".");
   if (dot < 1) return false;
   const exp = Number(token.slice(0, dot));

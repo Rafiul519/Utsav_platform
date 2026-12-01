@@ -15,12 +15,22 @@ const enc = new TextEncoder();
 const b64 = (o: unknown) => bytesToBase64Url(enc.encode(JSON.stringify(o)));
 
 const rsa = (await crypto.subtle.generateKey(
-  { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+  {
+    name: "RSASSA-PKCS1-v1_5",
+    modulusLength: 2048,
+    publicExponent: new Uint8Array([1, 0, 1]),
+    hash: "SHA-256",
+  },
   true,
   ["sign", "verify"],
 )) as CryptoKeyPair;
 const otherRsa = (await crypto.subtle.generateKey(
-  { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+  {
+    name: "RSASSA-PKCS1-v1_5",
+    modulusLength: 2048,
+    publicExponent: new Uint8Array([1, 0, 1]),
+    hash: "SHA-256",
+  },
   true,
   ["sign", "verify"],
 )) as CryptoKeyPair;
@@ -45,10 +55,20 @@ async function jwt(
   let sig = "";
   if (opts.alg === "none") sig = "";
   else if (opts.alg === "HS256") {
-    const k = await crypto.subtle.importKey("raw", enc.encode(JSON.stringify(pub)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const k = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(JSON.stringify(pub)),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
     sig = bytesToBase64Url(new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(body))));
   } else {
-    sig = bytesToBase64Url(new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", (opts.key ?? rsa.privateKey), enc.encode(body))));
+    sig = bytesToBase64Url(
+      new Uint8Array(
+        await crypto.subtle.sign("RSASSA-PKCS1-v1_5", opts.key ?? rsa.privateKey, enc.encode(body)),
+      ),
+    );
   }
   let token = `${body}.${sig}`;
   if (opts.tamper) token = `${b64(header)}.${b64({ ...payload, email: "ow@x.com" })}.${sig}`;
@@ -74,7 +94,12 @@ function setup() {
 }
 
 const get = async (path: string, token: string | null, env: Env, deps: Deps) =>
-  handle(new Request(`${ORIGIN}${path}`, { headers: token ? { "Cf-Access-Jwt-Assertion": token } : {} }), env, deps, "r");
+  handle(
+    new Request(`${ORIGIN}${path}`, { headers: token ? { "Cf-Access-Jwt-Assertion": token } : {} }),
+    env,
+    deps,
+    "r",
+  );
 
 describe("Access token checks (every one must be refused with 401)", () => {
   it("accepts a good token", async () => {
@@ -126,12 +151,34 @@ describe("staff allow-list and roles", () => {
     const { env, deps } = setup();
     const t = await jwt();
     expect((await get("/nothing", t, env, deps)).status).toBe(404);
-    expect((await handle(new Request(`${ORIGIN}/`, { method: "DELETE", headers: { "Cf-Access-Jwt-Assertion": t } }), env, deps, "r")).status).toBe(405);
+    expect(
+      (
+        await handle(
+          new Request(`${ORIGIN}/`, {
+            method: "DELETE",
+            headers: { "Cf-Access-Jwt-Assertion": t },
+          }),
+          env,
+          deps,
+          "r",
+        )
+      ).status,
+    ).toBe(405);
   });
 });
 
 describe("POST protection", () => {
-  async function post(over: { origin?: string | null; site?: string; token?: string; idem?: string | null; staffId?: string; email?: string; body?: Record<string, string> } = {}) {
+  async function post(
+    over: {
+      origin?: string | null;
+      site?: string;
+      token?: string;
+      idem?: string | null;
+      staffId?: string;
+      email?: string;
+      body?: Record<string, string>;
+    } = {},
+  ) {
     const { env, deps, core } = setup();
     const form = new URLSearchParams({
       name: "Asha",
@@ -140,7 +187,8 @@ describe("POST protection", () => {
       source: "phone",
       days: "90",
       consent_note: "phone par haan",
-      form_token: over.token ?? (await issueFormToken(env.FORM_TOKEN_KEY, over.staffId ?? "s-op", NOW)),
+      form_token:
+        over.token ?? (await issueFormToken(env.FORM_TOKEN_KEY, over.staffId ?? "s-op", NOW)),
       ...(over.idem === null ? {} : { idempotency_key: over.idem ?? crypto.randomUUID() }),
       ...(over.body ?? {}),
     });
@@ -150,7 +198,12 @@ describe("POST protection", () => {
     };
     if (over.origin !== null) headers.Origin = over.origin ?? ORIGIN;
     if (over.site) headers["Sec-Fetch-Site"] = over.site;
-    const res = await handle(new Request(`${ORIGIN}/orders/new`, { method: "POST", headers, body: form }), env, deps, "r");
+    const res = await handle(
+      new Request(`${ORIGIN}/orders/new`, { method: "POST", headers, body: form }),
+      env,
+      deps,
+      "r",
+    );
     return { res, core };
   }
 
@@ -158,11 +211,16 @@ describe("POST protection", () => {
     const { res } = await post();
     expect(res.status).toBe(303);
   });
-  it("cross-origin Origin = 403", async () => expect((await post({ origin: "https://evil.example.com" })).res.status).toBe(403));
-  it("Sec-Fetch-Site cross-site = 403", async () => expect((await post({ site: "cross-site" })).res.status).toBe(403));
-  it("no Origin and no Sec-Fetch-Site = 403", async () => expect((await post({ origin: null })).res.status).toBe(403));
-  it("bad form token = 403", async () => expect((await post({ token: "1.abc" })).res.status).toBe(403));
-  it("form token of ANOTHER staff member = 403", async () => expect((await post({ staffId: "s-ow" })).res.status).toBe(403));
+  it("cross-origin Origin = 403", async () =>
+    expect((await post({ origin: "https://evil.example.com" })).res.status).toBe(403));
+  it("Sec-Fetch-Site cross-site = 403", async () =>
+    expect((await post({ site: "cross-site" })).res.status).toBe(403));
+  it("no Origin and no Sec-Fetch-Site = 403", async () =>
+    expect((await post({ origin: null })).res.status).toBe(403));
+  it("bad form token = 403", async () =>
+    expect((await post({ token: "1.abc" })).res.status).toBe(403));
+  it("form token of ANOTHER staff member = 403", async () =>
+    expect((await post({ staffId: "s-ow" })).res.status).toBe(403));
   it("expired form token = 403", async () => {
     const { env } = setup();
     const old = await issueFormToken(env.FORM_TOKEN_KEY, "s-op", new Date("2026-11-29T00:00:00Z"));

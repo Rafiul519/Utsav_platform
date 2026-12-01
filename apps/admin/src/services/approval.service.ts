@@ -1,10 +1,13 @@
-import { type OrderStatus } from "@utsav/shared";
+import type { OrderStatus } from "@utsav/shared";
 import type { Deps, Env, Staff } from "../env";
 import { auditStmt, idemStmt, readIdem } from "../lib/audit";
 import { isoUtc } from "../lib/time";
 import type { Result } from "./order.service";
 
-const fail = (code: Extract<Result<never>, { ok: false }>["code"], message: string): Result<never> => ({ ok: false, code, message });
+const fail = (
+  code: Extract<Result<never>, { ok: false }>["code"],
+  message: string,
+): Result<never> => ({ ok: false, code, message });
 
 type Core = Pick<Env, "CORE_DB">;
 
@@ -41,10 +44,15 @@ export async function recordStaffApproval(
   if (!note) return fail("validation", "Customer ne kya kaha, uska note likhna zaroori hai.");
   if (note.length > 500) return fail("validation", "Note 500 akshar se chhota rakhein.");
 
-  const o = await db.prepare("SELECT status, version FROM orders WHERE id = ?").bind(input.orderId).first<{ status: OrderStatus; version: number }>();
+  const o = await db
+    .prepare("SELECT status, version FROM orders WHERE id = ?")
+    .bind(input.orderId)
+    .first<{ status: OrderStatus; version: number }>();
   if (!o) return fail("not_found", "Order nahi mila.");
-  if (o.version !== input.expectedVersion) return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karein.");
-  if (o.status !== "in_preview") return fail("not_allowed", "Approval sirf In-preview order ka record hota hai.");
+  if (o.version !== input.expectedVersion)
+    return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karein.");
+  if (o.status !== "in_preview")
+    return fail("not_allowed", "Approval sirf In-preview order ka record hota hai.");
   const snap = await latestPreview(db, input.orderId);
   if (!snap) return fail("not_allowed", "Is order ka koi chalu preview nahi hai.");
 
@@ -52,7 +60,9 @@ export async function recordStaffApproval(
   const out = { version: o.version + 1 };
   const stmts = [
     db
-      .prepare("UPDATE orders SET status='approved', status_changed_at=?, updated_at=?, version=version+1 WHERE id=? AND status='in_preview' AND version=?")
+      .prepare(
+        "UPDATE orders SET status='approved', status_changed_at=?, updated_at=?, version=version+1 WHERE id=? AND status='in_preview' AND version=?",
+      )
       .bind(now, now, input.orderId, o.version),
     db
       .prepare(
@@ -61,9 +71,20 @@ export async function recordStaffApproval(
       )
       .bind(deps.uuid(), input.orderId, snap.id, snap.content_hash, note, staff.id, now),
     db
-      .prepare("INSERT INTO order_status_history (id, order_id, from_status, to_status, at, staff_id, note) SELECT ?,?,'in_preview','approved',?,?,? WHERE changes() > 0")
+      .prepare(
+        "INSERT INTO order_status_history (id, order_id, from_status, to_status, at, staff_id, note) SELECT ?,?,'in_preview','approved',?,?,? WHERE changes() > 0",
+      )
       .bind(deps.uuid(), input.orderId, now, staff.id, note),
-    auditStmt(db, { id: deps.uuid(), at: now, staffId: staff.id, action: "approval.record", entityType: "order", entityId: input.orderId, detail: { method: "staff_recorded" }, requestId }),
+    auditStmt(db, {
+      id: deps.uuid(),
+      at: now,
+      staffId: staff.id,
+      action: "approval.record",
+      entityType: "order",
+      entityId: input.orderId,
+      detail: { method: "staff_recorded" },
+      requestId,
+    }),
     idemStmt(db, scope, input.idempotencyKey, out, now),
   ];
   let res: Array<{ meta?: { changes?: number } }>;
@@ -71,9 +92,12 @@ export async function recordStaffApproval(
     res = (await db.batch(stmts)) as typeof res;
   } catch {
     const again = await readIdem<typeof out>(db, scope, input.idempotencyKey);
-    return again ? { ok: true, value: again, replay: true } : fail("conflict", "Approval save nahi ho paya. Dobara try karein.");
+    return again
+      ? { ok: true, value: again, replay: true }
+      : fail("conflict", "Approval save nahi ho paya. Dobara try karein.");
   }
-  if (!res[0]?.meta?.changes) return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karein.");
+  if (!res[0]?.meta?.changes)
+    return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karein.");
   return { ok: true, value: out };
 }
 
@@ -97,27 +121,53 @@ export async function importLinkApprovals(
 ): Promise<ImportSummary> {
   const sum: ImportSummary = { approved: 0, changes: 0, ignored: 0 };
   const rows = (
-    await env.INTAKE_DB
-      .prepare(
-        `SELECT a.id, a.decision, a.note, a.at, t.order_id, t.snapshot_id, t.content_hash, t.revoked_at
+    await env.INTAKE_DB.prepare(
+      `SELECT a.id, a.decision, a.note, a.at, t.order_id, t.snapshot_id, t.content_hash, t.revoked_at
          FROM approvals a JOIN approval_tokens t ON t.id = a.token_id
          WHERE a.imported_at IS NULL ${orderId ? "AND t.order_id = ?" : ""} ORDER BY a.at LIMIT 50`,
-      )
+    )
       .bind(...(orderId ? [orderId] : []))
-      .all<{ id: string; decision: "approve" | "changes"; note: string | null; at: string; order_id: string; snapshot_id: string; content_hash: string; revoked_at: string | null }>()
+      .all<{
+        id: string;
+        decision: "approve" | "changes";
+        note: string | null;
+        at: string;
+        order_id: string;
+        snapshot_id: string;
+        content_hash: string;
+        revoked_at: string | null;
+      }>()
   ).results;
 
   const now = isoUtc(deps.now());
   for (const r of rows) {
     const db = env.CORE_DB;
-    const o = await db.prepare("SELECT status, version FROM orders WHERE id = ?").bind(r.order_id).first<{ status: OrderStatus; version: number }>();
+    const o = await db
+      .prepare("SELECT status, version FROM orders WHERE id = ?")
+      .bind(r.order_id)
+      .first<{ status: OrderStatus; version: number }>();
     const snap = o ? await latestPreview(db, r.order_id) : null;
-    const fresh = !!o && !r.revoked_at && o.status === "in_preview" && snap?.id === r.snapshot_id && snap.content_hash === r.content_hash;
+    const fresh =
+      !!o &&
+      !r.revoked_at &&
+      o.status === "in_preview" &&
+      snap?.id === r.snapshot_id &&
+      snap.content_hash === r.content_hash;
 
     if (!fresh || !o) {
       await db
-        .prepare("INSERT INTO audit_log (id, at, staff_id, action, entity_type, entity_id, detail, request_id) VALUES (?,?,NULL,?,?,?,?,?)")
-        .bind(deps.uuid(), now, "approval.ignored_stale", "order", r.order_id, JSON.stringify({ decision: r.decision }), requestId)
+        .prepare(
+          "INSERT INTO audit_log (id, at, staff_id, action, entity_type, entity_id, detail, request_id) VALUES (?,?,NULL,?,?,?,?,?)",
+        )
+        .bind(
+          deps.uuid(),
+          now,
+          "approval.ignored_stale",
+          "order",
+          r.order_id,
+          JSON.stringify({ decision: r.decision }),
+          requestId,
+        )
         .run();
       sum.ignored++;
     } else {
@@ -137,11 +187,31 @@ export async function importLinkApprovals(
             `INSERT INTO approvals (id, order_id, snapshot_id, content_hash, method, decision, note, recorded_by, intake_approval_id, at)
              SELECT ?,?,?,?,'link',?,?,NULL,?,? WHERE changes() > 0`,
           )
-          .bind(deps.uuid(), r.order_id, r.snapshot_id, r.content_hash, approve ? "approved" : "changes_requested", note, r.id, r.at),
+          .bind(
+            deps.uuid(),
+            r.order_id,
+            r.snapshot_id,
+            r.content_hash,
+            approve ? "approved" : "changes_requested",
+            note,
+            r.id,
+            r.at,
+          ),
         db
-          .prepare("INSERT INTO order_status_history (id, order_id, from_status, to_status, at, staff_id, note) SELECT ?,?,'in_preview',?,?,NULL,? WHERE changes() > 0")
+          .prepare(
+            "INSERT INTO order_status_history (id, order_id, from_status, to_status, at, staff_id, note) SELECT ?,?,'in_preview',?,?,NULL,? WHERE changes() > 0",
+          )
           .bind(deps.uuid(), r.order_id, to, now, note),
-        auditStmt(db, { id: deps.uuid(), at: now, staffId: null, action: "approval.link", entityType: "order", entityId: r.order_id, detail: { decision: r.decision }, requestId }),
+        auditStmt(db, {
+          id: deps.uuid(),
+          at: now,
+          staffId: null,
+          action: "approval.link",
+          entityType: "order",
+          entityId: r.order_id,
+          detail: { decision: r.decision },
+          requestId,
+        }),
       ];
       let changed = 0;
       try {
@@ -153,7 +223,9 @@ export async function importLinkApprovals(
       if (changed) approve ? sum.approved++ : sum.changes++;
       else sum.ignored++;
     }
-    await env.INTAKE_DB.prepare("UPDATE approvals SET imported_at = ? WHERE id = ?").bind(now, r.id).run();
+    await env.INTAKE_DB.prepare("UPDATE approvals SET imported_at = ? WHERE id = ?")
+      .bind(now, r.id)
+      .run();
   }
   return sum;
 }

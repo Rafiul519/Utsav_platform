@@ -5,7 +5,12 @@ export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 export const MIN_SHORT_SIDE = 200;
 export const MAX_PIXELS = 40_000_000;
 
-export type RejectReason = "bad_type" | "too_small" | "too_many_pixels" | "too_large" | "could_not_process";
+export type RejectReason =
+  | "bad_type"
+  | "too_small"
+  | "too_many_pixels"
+  | "too_large"
+  | "could_not_process";
 
 export type Inspect =
   | { ok: true; type: "jpeg" | "png" | "webp"; width: number; height: number }
@@ -13,8 +18,10 @@ export type Inspect =
 
 const ascii = (b: Uint8Array, at: number, n: number) => String.fromCharCode(...b.slice(at, at + n));
 const u16be = (b: Uint8Array, i: number) => ((b[i] ?? 0) << 8) | (b[i + 1] ?? 0);
-const u32be = (b: Uint8Array, i: number) => (((b[i] ?? 0) << 24) | ((b[i + 1] ?? 0) << 16) | ((b[i + 2] ?? 0) << 8) | (b[i + 3] ?? 0)) >>> 0;
-const u24le = (b: Uint8Array, i: number) => (b[i] ?? 0) | ((b[i + 1] ?? 0) << 8) | ((b[i + 2] ?? 0) << 16);
+const u32be = (b: Uint8Array, i: number) =>
+  (((b[i] ?? 0) << 24) | ((b[i + 1] ?? 0) << 16) | ((b[i + 2] ?? 0) << 8) | (b[i + 3] ?? 0)) >>> 0;
+const u24le = (b: Uint8Array, i: number) =>
+  (b[i] ?? 0) | ((b[i + 1] ?? 0) << 8) | ((b[i + 2] ?? 0) << 16);
 
 function jpegSize(b: Uint8Array): { width: number; height: number } | null {
   let i = 2;
@@ -50,7 +57,11 @@ function webpSize(b: Uint8Array): { width: number; height: number } | null {
     const bits = (b[21] ?? 0) | ((b[22] ?? 0) << 8) | ((b[23] ?? 0) << 16) | ((b[24] ?? 0) << 24);
     return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
   }
-  if (fmt === "VP8 ") return { width: ((b[26] ?? 0) | ((b[27] ?? 0) << 8)) & 0x3fff, height: ((b[28] ?? 0) | ((b[29] ?? 0) << 8)) & 0x3fff };
+  if (fmt === "VP8 ")
+    return {
+      width: ((b[26] ?? 0) | ((b[27] ?? 0) << 8)) & 0x3fff,
+      height: ((b[28] ?? 0) | ((b[29] ?? 0) << 8)) & 0x3fff,
+    };
   return null;
 }
 
@@ -62,7 +73,12 @@ export function inspectImage(b: Uint8Array): Inspect {
   if (b.length > 4 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) {
     type = "jpeg";
     size = jpegSize(b);
-  } else if (b.length > 24 && ascii(b, 1, 3) === "PNG" && b[0] === 0x89 && ascii(b, 12, 4) === "IHDR") {
+  } else if (
+    b.length > 24 &&
+    ascii(b, 1, 3) === "PNG" &&
+    b[0] === 0x89 &&
+    ascii(b, 12, 4) === "IHDR"
+  ) {
     type = "png";
     size = { width: u32be(b, 16), height: u32be(b, 20) };
   } else if (b.length > 30 && ascii(b, 0, 4) === "RIFF" && ascii(b, 8, 4) === "WEBP") {
@@ -76,4 +92,5 @@ export function inspectImage(b: Uint8Array): Inspect {
 }
 
 /** Output check (step 5): must be a real WebP container. */
-export const isWebp = (b: Uint8Array): boolean => b.length > 30 && ascii(b, 0, 4) === "RIFF" && ascii(b, 8, 4) === "WEBP";
+export const isWebp = (b: Uint8Array): boolean =>
+  b.length > 30 && ascii(b, 0, 4) === "RIFF" && ascii(b, 8, 4) === "WEBP";

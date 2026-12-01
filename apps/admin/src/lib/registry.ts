@@ -11,5 +11,7 @@ const RENDERERS: Record<string, RenderFn> = {
 };
 
 export function lookupRender(slug: string, version: string): RenderFn | null {
-  return Object.prototype.hasOwnProperty.call(RENDERERS, `${slug}@${version}`) ? (RENDERERS[`${slug}@${version}`] ?? null) : null;
+  return Object.hasOwn(RENDERERS, `${slug}@${version}`)
+    ? (RENDERERS[`${slug}@${version}`] ?? null)
+    : null;
 }

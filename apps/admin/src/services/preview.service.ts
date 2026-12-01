@@ -1,17 +1,14 @@
-import {
-  type OrderStatus,
-  type Pointer,
-  randomSlug,
-  randomToken,
-  sha256Hex,
-} from "@utsav/shared";
+import { type OrderStatus, type Pointer, randomSlug, randomToken, sha256Hex } from "@utsav/shared";
 import type { Deps, Env, Staff } from "../env";
 import { auditStmt, idemStmt, readIdem } from "../lib/audit";
-import { prepareRender } from "./render-order";
 import { addDays, isoUtc } from "../lib/time";
 import type { Result } from "./order.service";
+import { prepareRender } from "./render-order";
 
-const fail = (code: Extract<Result<never>, { ok: false }>["code"], message: string): Result<never> => ({ ok: false, code, message });
+const fail = (
+  code: Extract<Result<never>, { ok: false }>["code"],
+  message: string,
+): Result<never> => ({ ok: false, code, message });
 
 /** Preview bar script. Served from the snapshot itself (CSP: script-src 'self'), so no inline script is needed. */
 export const PREVIEW_BAR_JS = `(function(){
@@ -62,7 +59,11 @@ export async function createPreview(
 ): Promise<Result<{ slug: string; snapshotId: string; version: number }>> {
   const db = env.CORE_DB;
   const scope = `preview.create:${input.orderId}`;
-  const prev = await readIdem<{ slug: string; snapshotId: string; version: number }>(db, scope, input.idempotencyKey);
+  const prev = await readIdem<{ slug: string; snapshotId: string; version: number }>(
+    db,
+    scope,
+    input.idempotencyKey,
+  );
   if (prev) return { ok: true, value: prev, replay: true };
 
   const o = await db
@@ -73,11 +74,26 @@ export async function createPreview(
     .bind(input.orderId)
     .first<OrderForPreview>();
   if (!o) return fail("not_found", "Order nahi mila.");
-  if (o.version !== input.expectedVersion) return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karein.");
-  if (o.status !== "building") return fail("not_allowed", "Preview sirf Building status se banta hai.");
-  if (!o.lifetime_days || o.price_amount_inr === null) return fail("validation", "Preview se pehle din aur price set karein.");
+  if (o.version !== input.expectedVersion)
+    return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karein.");
+  if (o.status !== "building")
+    return fail("not_allowed", "Preview sirf Building status se banta hai.");
+  if (!o.lifetime_days || o.price_amount_inr === null)
+    return fail("validation", "Preview se pehle din aur price set karein.");
 
-  const prep = await prepareRender(db, { id: o.id, data: o.data, lang: o.lang, created_at: o.created_at, manifest: o.manifest, tslug: o.tslug, tversion: o.tversion }, deps.render);
+  const prep = await prepareRender(
+    db,
+    {
+      id: o.id,
+      data: o.data,
+      lang: o.lang,
+      created_at: o.created_at,
+      manifest: o.manifest,
+      tslug: o.tslug,
+      tversion: o.tversion,
+    },
+    deps.render,
+  );
   if (!prep.ok) return prep;
   const { ids, byId, files, hash } = prep.value;
 
@@ -89,7 +105,11 @@ export async function createPreview(
   const rawToken = (deps.token ?? randomToken)();
   const expires = isoUtc(addDays(now, 7));
 
-  const withBar: Record<string, string> = { ...files, "index.html": addPreviewBar(files["index.html"] ?? "", rawToken, env.API_ORIGIN), "preview-bar.js": PREVIEW_BAR_JS };
+  const withBar: Record<string, string> = {
+    ...files,
+    "index.html": addPreviewBar(files["index.html"] ?? "", rawToken, env.API_ORIGIN),
+    "preview-bar.js": PREVIEW_BAR_JS,
+  };
 
   // Files first (harmless: nothing points at them yet).
   const base = `snapshots/${snapshotId}`;
@@ -103,7 +123,10 @@ export async function createPreview(
   }
   for (const id of ids) {
     const m = byId.get(id) as NonNullable<ReturnType<typeof byId.get>>;
-    for (const [kind, src] of [["display", m.display_key], ["thumb", m.thumb_key]] as const) {
+    for (const [kind, src] of [
+      ["display", m.display_key],
+      ["thumb", m.thumb_key],
+    ] as const) {
       const obj = await env.PRIVATE.get(src);
       if (!obj) return fail("conflict", "Photo ki file nahi mili. Photo dobara upload karein.");
       const buf = new Uint8Array(await obj.arrayBuffer());
@@ -116,7 +139,9 @@ export async function createPreview(
   // Older preview links stop working (only one preview link at a time).
   const olds = (
     await db
-      .prepare("SELECT id, slug FROM site_addresses WHERE order_id = ? AND kind='preview' AND state='active'")
+      .prepare(
+        "SELECT id, slug FROM site_addresses WHERE order_id = ? AND kind='preview' AND state='active'",
+      )
       .bind(o.id)
       .all<{ id: string; slug: string }>()
   ).results;
@@ -124,10 +149,12 @@ export async function createPreview(
 
   // Approval token (hash only) in intake_db. An unused token is harmless; the reconciler removes it.
   await env.INTAKE_DB.batch([
-    env.INTAKE_DB.prepare("UPDATE approval_tokens SET revoked_at = ? WHERE order_id = ? AND revoked_at IS NULL").bind(nowIso, o.id),
-    env.INTAKE_DB
-      .prepare("INSERT INTO approval_tokens (id, token_hash, order_id, snapshot_id, content_hash, expires_at, created_at) VALUES (?,?,?,?,?,?,?)")
-      .bind(deps.uuid(), await sha256Hex(rawToken), o.id, snapshotId, hash, expires, nowIso),
+    env.INTAKE_DB.prepare(
+      "UPDATE approval_tokens SET revoked_at = ? WHERE order_id = ? AND revoked_at IS NULL",
+    ).bind(nowIso, o.id),
+    env.INTAKE_DB.prepare(
+      "INSERT INTO approval_tokens (id, token_hash, order_id, snapshot_id, content_hash, expires_at, created_at) VALUES (?,?,?,?,?,?,?)",
+    ).bind(deps.uuid(), await sha256Hex(rawToken), o.id, snapshotId, hash, expires, nowIso),
   ]);
 
   // Pointer written last.
@@ -145,7 +172,9 @@ export async function createPreview(
     seq: 1,
     updatedAt: nowIso,
   };
-  const put = await env.PUBLISHED.put(`sites/${slug}/pointer.json`, JSON.stringify(pointer), { onlyIf: { etagDoesNotMatch: "*" } });
+  const put = await env.PUBLISHED.put(`sites/${slug}/pointer.json`, JSON.stringify(pointer), {
+    onlyIf: { etagDoesNotMatch: "*" },
+  });
   if (!put) return fail("conflict", "Link ban nahi paya. Dobara try karein.");
 
   const out = { slug, snapshotId, version: o.version + 1 };
@@ -167,11 +196,31 @@ export async function createPreview(
         `INSERT INTO site_addresses (id, order_id, kind, slug, state, snapshot_id, expires_at, pointer_seq, pointer_etag, created_at, state_changed_at)
          SELECT ?,?,'preview',?,'active',?,?,1,?,?,? WHERE changes() > 0`,
       )
-      .bind(addressId, o.id, slug, snapshotId, expires, (put as { etag?: string }).etag ?? null, nowIso, nowIso),
+      .bind(
+        addressId,
+        o.id,
+        slug,
+        snapshotId,
+        expires,
+        (put as { etag?: string }).etag ?? null,
+        nowIso,
+        nowIso,
+      ),
     db
-      .prepare("INSERT INTO order_status_history (id, order_id, from_status, to_status, at, staff_id, note) SELECT ?,?,'building','in_preview',?,?,NULL WHERE changes() > 0")
+      .prepare(
+        "INSERT INTO order_status_history (id, order_id, from_status, to_status, at, staff_id, note) SELECT ?,?,'building','in_preview',?,?,NULL WHERE changes() > 0",
+      )
       .bind(deps.uuid(), o.id, nowIso, staff.id),
-    auditStmt(db, { id: deps.uuid(), at: nowIso, staffId: staff.id, action: "preview.create", entityType: "order", entityId: o.id, detail: { snapshot: snapshotId }, requestId }),
+    auditStmt(db, {
+      id: deps.uuid(),
+      at: nowIso,
+      staffId: staff.id,
+      action: "preview.create",
+      entityType: "order",
+      entityId: o.id,
+      detail: { snapshot: snapshotId },
+      requestId,
+    }),
     idemStmt(db, scope, input.idempotencyKey, out, nowIso),
     // Older preview addresses are marked revoked only if our order update really happened.
     db
@@ -188,7 +237,9 @@ export async function createPreview(
   } catch {
     await env.PUBLISHED.delete(`sites/${slug}/pointer.json`);
     const again = await readIdem<typeof out>(db, scope, input.idempotencyKey);
-    return again ? { ok: true, value: again, replay: true } : fail("conflict", "Preview nahi ban paya. Dobara try karein.");
+    return again
+      ? { ok: true, value: again, replay: true }
+      : fail("conflict", "Preview nahi ban paya. Dobara try karein.");
   }
   if (!res[0]?.meta?.changes) {
     // Lost the race: take the new link away again so nobody can open a preview of a stale order.
@@ -199,7 +250,12 @@ export async function createPreview(
 }
 
 /** Overwrites a pointer with the minimal revoked form (no file list, no password hash). Safe to repeat. */
-export async function revokePointer(bucket: Env["PUBLISHED"], slug: string, addressId: string, nowIso: string): Promise<void> {
+export async function revokePointer(
+  bucket: Env["PUBLISHED"],
+  slug: string,
+  addressId: string,
+  nowIso: string,
+): Promise<void> {
   const cur = await bucket.get(`sites/${slug}/pointer.json`);
   let seq = 0;
   if (cur) {

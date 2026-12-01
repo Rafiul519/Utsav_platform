@@ -23,7 +23,10 @@ export const hoursBetween = (fromIso: string, to: Date): number =>
   (to.getTime() - new Date(fromIso).getTime()) / 3_600_000;
 
 /** "7h 20m left" or "overdue 2h 5m" for the 24-hour clock (R-25). */
-export function clockLabel(startedAt: string | null, now: Date): { text: string; late: boolean; soon: boolean } {
+export function clockLabel(
+  startedAt: string | null,
+  now: Date,
+): { text: string; late: boolean; soon: boolean } {
   if (!startedAt) return { text: "-", late: false, soon: false };
   const left = 24 - hoursBetween(startedAt, now);
   const abs = Math.abs(left);
@@ -39,6 +42,8 @@ const IST_MIN = 330;
 /** End moment of a site: 11:59 pm India time on (day of `base` + `days`), as UTC text (PRD B-02). */
 export function endMomentIst(base: Date, days: number): string {
   const ist = new Date(base.getTime() + IST_MIN * 60_000);
-  const end = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + days, 23, 59, 0) - IST_MIN * 60_000;
+  const end =
+    Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + days, 23, 59, 0) -
+    IST_MIN * 60_000;
   return isoUtc(new Date(end));
 }

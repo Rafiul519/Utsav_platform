@@ -1,4 +1,4 @@
-import { type Role, can, escapeAttr, escapeHtml } from "@utsav/shared";
+import { can, escapeAttr, escapeHtml, type Role } from "@utsav/shared";
 import type { Staff } from "../env";
 
 /** Strict CSP: no inline style, no inline script. All CSS comes from /static/admin.css. */
@@ -44,13 +44,25 @@ const NAV: Array<{ href: string; label: string; action: Parameters<typeof can>[1
   { href: "/", label: "Dashboard", action: "dashboard.view" },
   { href: "/inbox", label: "Inbox", action: "inbox.view" },
   { href: "/orders", label: "Orders", action: "orders.view" },
+  { href: "/health", label: "Health", action: "health.view" },
 ];
 
-export function page(opts: { title: string; staff: Staff; path: string; body: string; flash?: { kind: "ok" | "err"; text: string } }): string {
+export function page(opts: {
+  title: string;
+  staff: Staff;
+  path: string;
+  body: string;
+  flash?: { kind: "ok" | "err"; text: string };
+}): string {
   const links = NAV.filter((n) => can(opts.staff.role as Role, n.action))
-    .map((n) => `<a href="${escapeAttr(n.href)}"${n.href === opts.path ? ' class="on"' : ""}>${escapeHtml(n.label)}</a>`)
+    .map(
+      (n) =>
+        `<a href="${escapeAttr(n.href)}"${n.href === opts.path ? ' class="on"' : ""}>${escapeHtml(n.label)}</a>`,
+    )
     .join("");
-  const flash = opts.flash ? `<div class="${opts.flash.kind}">${escapeHtml(opts.flash.text)}</div>` : "";
+  const flash = opts.flash
+    ? `<div class="${opts.flash.kind}">${escapeHtml(opts.flash.text)}</div>`
+    : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>${escapeHtml(opts.title)} | Utsav Admin</title>
 <link rel="stylesheet" href="/static/admin.css"></head><body>

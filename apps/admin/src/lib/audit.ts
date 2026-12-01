@@ -20,20 +20,38 @@ export interface AuditInput {
 export function auditStmt(db: D1Database, a: AuditInput): D1PreparedStatement {
   const detail = a.detail ?? {};
   for (const v of Object.values(detail)) {
-    if (typeof v === "string" && v.length > 80) throw new Error("audit detail must not hold free text");
+    if (typeof v === "string" && v.length > 80)
+      throw new Error("audit detail must not hold free text");
   }
   return db
     .prepare(
       `INSERT INTO audit_log (id, at, staff_id, action, entity_type, entity_id, detail, request_id)
        SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE changes() > 0`,
     )
-    .bind(a.id, a.at, a.staffId, a.action, a.entityType, a.entityId, JSON.stringify(detail), a.requestId);
+    .bind(
+      a.id,
+      a.at,
+      a.staffId,
+      a.action,
+      a.entityType,
+      a.entityId,
+      JSON.stringify(detail),
+      a.requestId,
+    );
 }
 
 /** Remembers the result of a staff action under (scope, key) so a double click does nothing twice. */
-export function idemStmt(db: D1Database, scope: string, key: string, result: unknown, at: string): D1PreparedStatement {
+export function idemStmt(
+  db: D1Database,
+  scope: string,
+  key: string,
+  result: unknown,
+  at: string,
+): D1PreparedStatement {
   return db
-    .prepare("INSERT INTO idempotency_keys (scope, key, result, created_at) SELECT ?, ?, ?, ? WHERE changes() > 0")
+    .prepare(
+      "INSERT INTO idempotency_keys (scope, key, result, created_at) SELECT ?, ?, ?, ? WHERE changes() > 0",
+    )
     .bind(scope, key, JSON.stringify(result), at);
 }
 

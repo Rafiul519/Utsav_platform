@@ -1,8 +1,11 @@
-import { type TemplateManifest, manifestToZod, sha256Hex } from "@utsav/shared";
+import { manifestToZod, sha256Hex, type TemplateManifest } from "@utsav/shared";
 import type { Deps } from "../env";
 import type { Result } from "./order.service";
 
-const fail = (code: Extract<Result<never>, { ok: false }>["code"], message: string): Result<never> => ({ ok: false, code, message });
+const fail = (
+  code: Extract<Result<never>, { ok: false }>["code"],
+  message: string,
+): Result<never> => ({ ok: false, code, message });
 const MEDIA_FIELDS = new Set(["photo", "photos"]);
 
 export interface MediaRow {
@@ -56,7 +59,8 @@ export async function prepareRender(
   const data = manifestToZod(manifest).safeParse(JSON.parse(o.data));
   if (!data.success) return fail("validation", "Order ki details poori ya sahi nahi hain.");
   const render = lookup?.(o.tslug, o.tversion);
-  if (!render) return fail("not_allowed", "Is template version ka render code is Worker mein nahi hai.");
+  if (!render)
+    return fail("not_allowed", "Is template version ka render code is Worker mein nahi hai.");
 
   const ids = new Set<string>();
   for (const f of manifest.fields) {
@@ -66,18 +70,32 @@ export async function prepareRender(
   }
   const ready = (
     await db
-      .prepare("SELECT id, display_key, thumb_key, alt_text, width, height FROM media WHERE order_id = ? AND status = 'ready'")
+      .prepare(
+        "SELECT id, display_key, thumb_key, alt_text, width, height FROM media WHERE order_id = ? AND status = 'ready'",
+      )
       .bind(o.id)
       .all<MediaRow>()
   ).results;
   const byId = new Map(ready.map((m) => [m.id, m]));
-  for (const id of ids) if (!byId.has(id)) return fail("validation", "Kuch photos ready nahi hain ya is order ki nahi hain.");
-  if (ready.length < manifest.media.photoMin) return fail("validation", `Kam se kam ${manifest.media.photoMin} photo ready honi chahiye.`);
+  for (const id of ids)
+    if (!byId.has(id))
+      return fail("validation", "Kuch photos ready nahi hain ya is order ki nahi hain.");
+  if (ready.length < manifest.media.photoMin)
+    return fail("validation", `Kam se kam ${manifest.media.photoMin} photo ready honi chahiye.`);
 
-  const media: Record<string, { displayPath: string; thumbPath: string; alt: string; width: number; height: number }> = {};
+  const media: Record<
+    string,
+    { displayPath: string; thumbPath: string; alt: string; width: number; height: number }
+  > = {};
   for (const id of ids) {
     const m = byId.get(id) as MediaRow;
-    media[id] = { displayPath: `m/${id}-display.webp`, thumbPath: `m/${id}-thumb.webp`, alt: m.alt_text ?? "", width: m.width, height: m.height };
+    media[id] = {
+      displayPath: `m/${id}-display.webp`,
+      thumbPath: `m/${id}-thumb.webp`,
+      alt: m.alt_text ?? "",
+      width: m.width,
+      height: m.height,
+    };
   }
   const files = render({
     data: data.data as Record<string, unknown>,

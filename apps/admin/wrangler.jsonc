@@ -5,7 +5,12 @@
   "workers_dev": false,
   // Admin is the only Worker with every binding (Architecture 5).
   "d1_databases": [
-    { "binding": "CORE_DB", "database_name": "utsav-core-db", "database_id": "REPLACE_WITH_ID", "migrations_dir": "../../migrations/core" },
+    {
+      "binding": "CORE_DB",
+      "database_name": "utsav-core-db",
+      "database_id": "REPLACE_WITH_ID",
+      "migrations_dir": "../../migrations/core"
+    },
     { "binding": "INTAKE_DB", "database_name": "utsav-intake-db", "database_id": "REPLACE_WITH_ID" }
   ],
   "r2_buckets": [
@@ -18,8 +23,17 @@
     "CUSTOMER_ORIGIN": "https://c.example.com",
     "ADMIN_ORIGIN": "https://admin.example.com",
     "ACCESS_TEAM_DOMAIN": "yourteam.cloudflareaccess.com",
-    "ACCESS_AUD": "REPLACE_WITH_ACCESS_APPLICATION_AUD_TAG"
+    "ACCESS_AUD": "REPLACE_WITH_ACCESS_APPLICATION_AUD_TAG",
+    // Part C: canary and offsite backup. Leave a value empty to switch that check or the backup off (Health screen says so).
+    "SHOWROOM_ORIGIN": "https://www.example.com",
+    "CANARY_LIVE_SLUG": "",
+    "CANARY_LIVE_MARKER": "",
+    "CANARY_WITHDRAWN_SLUG": "",
+    "CANARY_PASSWORD_SLUG": "",
+    "B2_ENDPOINT": "",
+    "B2_BUCKET": ""
   },
   "images": { "binding": "IMAGES" }
-  // Secrets (wrangler secret put NAME): FORM_TOKEN_KEY, COOKIE_KEYS, BUILD_TOKEN
+  // Secrets (wrangler secret put NAME): FORM_TOKEN_KEY, COOKIE_KEYS, BUILD_TOKEN,
+  // TELEGRAM_BOT_TOKEN, ALERT_CHAT_ID, HEALTHCHECK_URL, B2_KEY_ID, B2_APP_KEY, BACKUP_KEY
 }
