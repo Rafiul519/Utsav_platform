@@ -1,5 +1,6 @@
 import type { Action } from "@utsav/shared";
 import * as p from "./pages";
+import * as k from "./pages-content";
 import * as m from "./pages-manage";
 
 export interface Route {
@@ -167,6 +168,12 @@ export const ROUTES: Route[] = [
   { method: "GET", pattern: /^\/templates$/, action: "templates.view", handler: m.templatesPage },
   {
     method: "POST",
+    pattern: /^\/templates\/sync$/,
+    action: "templates.sync",
+    handler: m.templateSyncPost,
+  },
+  {
+    method: "POST",
     pattern: new RegExp(`^/templates/(?<id>${UUIDISH})/status$`),
     action: "templates.activate",
     handler: m.templateStatusPost,
@@ -186,5 +193,78 @@ export const ROUTES: Route[] = [
     handler: m.staffStatusPost,
   },
   { method: "GET", pattern: /^\/audit$/, action: "audit.view", handler: m.auditPage },
+  { method: "GET", pattern: /^\/blog$/, action: "blog.view", handler: k.blogList },
+  { method: "GET", pattern: /^\/blog\/new$/, action: "blog.edit", handler: k.blogNewForm },
+  { method: "POST", pattern: /^\/blog\/new$/, action: "blog.edit", handler: k.blogNewPost },
+  { method: "POST", pattern: /^\/blog\/rebuild$/, action: "blog.edit", handler: k.blogRebuildPost },
+  {
+    method: "GET",
+    pattern: new RegExp(`^/blog/(?<id>${UUIDISH})$`),
+    action: "blog.view",
+    handler: k.blogEdit,
+  },
+  {
+    method: "POST",
+    pattern: new RegExp(`^/blog/(?<id>${UUIDISH})/save$`),
+    action: "blog.edit",
+    handler: k.blogSavePost,
+  },
+  {
+    method: "POST",
+    pattern: new RegExp(`^/blog/(?<id>${UUIDISH})/publish$`),
+    action: "blog.edit",
+    handler: k.blogPublishPost,
+  },
+  {
+    method: "POST",
+    pattern: new RegExp(`^/blog/(?<id>${UUIDISH})/unpublish$`),
+    action: "blog.edit",
+    handler: k.blogUnpublishPost,
+  },
+  {
+    method: "POST",
+    pattern: new RegExp(`^/blog/(?<id>${UUIDISH})/delete$`),
+    action: "blog.edit",
+    handler: k.blogDeletePost,
+  },
+  { method: "GET", pattern: /^\/offers$/, action: "offer.view", handler: k.offersPage },
+  { method: "POST", pattern: /^\/offers\/new$/, action: "offer.edit", handler: k.offerNewPost },
+  {
+    method: "POST",
+    pattern: new RegExp(`^/offers/(?<id>${UUIDISH})/edit$`),
+    action: "offer.edit",
+    handler: k.offerEditPost,
+  },
+  {
+    method: "POST",
+    pattern: new RegExp(`^/offers/(?<id>${UUIDISH})/active$`),
+    action: "offer.edit",
+    handler: k.offerActivePost,
+  },
+  {
+    method: "POST",
+    pattern: new RegExp(`^/offers/(?<id>${UUIDISH})/delete$`),
+    action: "offer.edit",
+    handler: k.offerDeletePost,
+  },
+  { method: "GET", pattern: /^\/redirects$/, action: "blog.view", handler: k.redirectsPage },
+  {
+    method: "POST",
+    pattern: /^\/redirects\/new$/,
+    action: "blog.edit",
+    handler: k.redirectNewPost,
+  },
+  {
+    method: "POST",
+    pattern: new RegExp(`^/redirects/(?<id>${UUIDISH})/delete$`),
+    action: "blog.edit",
+    handler: k.redirectDeletePost,
+  },
+  {
+    method: "POST",
+    pattern: /^\/health\/replay-ledger$/,
+    action: "erasure.run",
+    handler: p.replayPost,
+  },
   { method: "GET", pattern: /^\/health$/, action: "health.view", handler: p.healthPage },
 ];

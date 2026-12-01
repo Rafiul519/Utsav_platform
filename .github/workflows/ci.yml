@@ -17,6 +17,8 @@ jobs:
         run: npm run lint
       - name: Typecheck
         run: npm run typecheck
+      - name: Template registry is up to date
+        run: npm run registry:check
       - name: Tests (contracts, security, integration)
         run: npm test
       - name: Secret scan

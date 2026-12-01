@@ -56,9 +56,14 @@ describe("admin route table (deny by default)", () => {
     expect(minRoleFor("customers.view")).toBe("viewer");
   });
   it("every POST of the staff and pricing screens needs an owner", () => {
+    // Sync only ADDS templates as "retired" (the owner still has to turn them on), so an operator may run it.
     for (const r of ROUTES.filter(
-      (x) => x.method === "POST" && /\/(staff|pricing|templates)\b/.test(x.pattern.source.replace(/\\/g, "")),
+      (x) =>
+        x.method === "POST" &&
+        x.action !== "templates.sync" &&
+        /\/(staff|pricing|templates)\b/.test(x.pattern.source.replace(/\\/g, "")),
     ))
       expect(minRoleFor(r.action), r.pattern.source).toBe("owner");
+    expect(minRoleFor("templates.sync")).toBe("operator");
   });
 });

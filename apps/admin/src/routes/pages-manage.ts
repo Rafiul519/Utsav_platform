@@ -1,10 +1,12 @@
 import { can, escapeAttr, escapeHtml } from "@utsav/shared";
+import { listRegistry } from "../lib/registry";
 import { formatIst } from "../lib/time";
 import {
   createPreset,
   editPreset,
   setPresetStatus,
   setTemplateStatus,
+  syncTemplates,
 } from "../services/catalog.service";
 import { setProblemStatus } from "../services/problems.service";
 import { addStaff, setStaffRole, setStaffStatus } from "../services/staff.service";
@@ -368,7 +370,10 @@ export async function templatesPage(c: Ctx): Promise<Out> {
       `<tr><td>${e(t.name)}<br><small>${e(t.slug)}</small></td><td>${e(t.category)}</td><td><span class="badge">${e(t.status)}</span></td><td>${versions || "-"}</td><td>${btn}</td></tr>`,
     );
   }
-  const body = `<h2>Templates</h2><p>Band karne se sirf naye orders ruk te hain. Purane orders apna version rakhte hain.</p>
+  const sync = can(c.staff.role, "templates.sync")
+    ? `<div class="card"><b>Sync</b><p>Code ke saath aaye templates ko database mein jodta hai. Naya template "band" (retired) ban kar aata hai, Owner use chalu karta hai. Maujooda version kabhi nahi badalta.</p>${await miniForm(c, "/templates/sync", {}, "Sync karo", true)}</div>`
+    : "";
+  const body = `<h2>Templates</h2>${sync}<p>Band karne se sirf naye orders ruk te hain. Purane orders apna version rakhte hain.</p>
 <table><tr><th>Template</th><th>Category</th><th>Status</th><th>Versions</th><th></th></tr>${lines.join("")}</table>`;
   return {
     html: page({
@@ -378,6 +383,21 @@ export async function templatesPage(c: Ctx): Promise<Out> {
       body,
       flash: flashFrom(c.url),
     }),
+  };
+}
+
+export async function templateSyncPost(c: Ctx): Promise<Out> {
+  const r = await syncTemplates(c.env, c.staff, listRegistry(), c.requestId, c.deps);
+  if (!r.ok) return result(c, r, "/templates", "/templates");
+  const changed = (r as { changedSlugs?: string[] }).changedSlugs ?? [];
+  if (changed.length)
+    return {
+      redirect: `/templates?m=err&e=${encodeURIComponent(
+        `Ye versions ki files badal gayi par version number nahi badla, isliye chhodi gayi: ${changed.join(", ")}. Naya version number do.`,
+      )}`,
+    };
+  return {
+    redirect: `/templates?m=info&e=${encodeURIComponent(`Sync ho gaya: ${r.value.added} naye, ${r.value.unchanged} pehle jaise.`)}`,
   };
 }
 

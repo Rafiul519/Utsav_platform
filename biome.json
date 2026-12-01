@@ -12,6 +12,6 @@
     }
   },
   "files": {
-    "includes": ["**", "!**/dist", "!**/node_modules", "!**/.wrangler", "!**/.astro"]
+    "includes": ["**", "!**/dist", "!**/node_modules", "!**/.wrangler", "!**/.astro", "!**/*.astro", "!apps/admin/src/lib/registry.generated.ts"]
   }
 }

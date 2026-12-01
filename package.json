@@ -14,7 +14,14 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "lint": "biome check .",
-    "format": "biome format --write ."
+    "format": "biome format --write .",
+    "registry": "node scripts/run.mjs scripts/build-template-registry.ts",
+    "registry:check": "node scripts/run.mjs scripts/build-template-registry.ts --check",
+    "seed:local": "node scripts/run.mjs scripts/seed-local.ts",
+    "bootstrap:owner": "node scripts/run.mjs scripts/bootstrap-owner.ts",
+    "restore": "node scripts/run.mjs scripts/restore-and-replay.ts",
+    "load-test": "node scripts/run.mjs scripts/load-test.ts",
+    "upload-assets": "node scripts/run.mjs scripts/upload-template-assets.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "latest",

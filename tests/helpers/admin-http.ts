@@ -10,6 +10,7 @@ const ROOT = join(import.meta.dirname, "..", "..");
 const TEAM = "utsav.cloudflareaccess.com";
 const AUD = "aud-123";
 export const ORIGIN = "https://admin.example.com";
+export const BUILD_TOKEN = "build-token-0123456789-0123456789-abcdef";
 export const NOW = new Date("2026-11-30T10:00:00Z");
 const enc = new TextEncoder();
 const b64 = (o: unknown) => bytesToBase64Url(enc.encode(JSON.stringify(o)));
@@ -64,6 +65,7 @@ export function makeApp() {
     ACCESS_TEAM_DOMAIN: TEAM,
     ACCESS_AUD: AUD,
     FORM_TOKEN_KEY: "form-key",
+    BUILD_TOKEN,
   } as unknown as Env;
   const deps: Deps = { now: () => NOW, uuid: () => crypto.randomUUID(), jwks: async () => [pub] };
   return { env, deps, core: core.raw, intake: intake.raw };
@@ -105,4 +107,10 @@ export async function post(
     app.deps,
     "r",
   );
+}
+
+/** A request with NO staff sign-in (like the showroom build): only the headers you give it. */
+export async function rawGet(app: App, path: string, headers: Record<string, string> = {}) {
+  const res = await handle(new Request(`${ORIGIN}${path}`, { headers }), app.env, app.deps, "r");
+  return { res, text: await res.text() };
 }

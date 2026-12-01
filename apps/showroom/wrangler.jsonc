@@ -3,5 +3,12 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
   // Static assets only: no database, no bucket, no secrets (Architecture 5).
-  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
+  "env": {
+    "staging": {
+      "name": "utsav-showroom-staging",
+      "workers_dev": false,
+      "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+    }
+  }
 }

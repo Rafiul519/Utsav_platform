@@ -26,6 +26,8 @@ export async function guardedChange<T extends Record<string, string | number | b
     key: string;
     value: T;
     now: string;
+    /** Statements that run first and may change zero rows (e.g. "switch the other offer off"). */
+    before?: D1PreparedStatement[];
     change: D1PreparedStatement;
     audit: AuditInput;
     conflictMessage: string;
@@ -33,14 +35,16 @@ export async function guardedChange<T extends Record<string, string | number | b
 ): Promise<Result<T>> {
   const prev = await readIdem<T>(db, opts.scope, opts.key);
   if (prev) return { ok: true, value: prev, replay: true };
+  const before = opts.before ?? [];
   const res = (await db
     .batch([
+      ...before,
       opts.change,
       auditStmt(db, opts.audit),
       idemStmt(db, opts.scope, opts.key, opts.value, opts.now),
     ])
     .catch(() => null)) as Array<{ meta?: { changes?: number } }> | null;
-  if (!res || !res[0]?.meta?.changes) return fail("conflict", opts.conflictMessage);
+  if (!res || !res[before.length]?.meta?.changes) return fail("conflict", opts.conflictMessage);
   return { ok: true, value: opts.value };
 }
 

@@ -2,8 +2,10 @@ import { can } from "@utsav/shared";
 import type { Deps, Env } from "./env";
 import { html, plain, readForm, readMultipart, redirect, secureHeaders } from "./lib/http";
 import { authenticate } from "./middleware/access-auth";
+import { buildTokenOk } from "./middleware/build-token";
 import { isSameOrigin, UUID_RE, verifyFormToken } from "./middleware/csrf-and-origin";
 import { ROUTES } from "./routes/table";
+import { buildSiteContent } from "./services/export.service";
 import { ADMIN_CSS, page } from "./views/layout";
 
 /**
@@ -18,6 +20,24 @@ export async function handle(
   requestId: string,
 ): Promise<Response> {
   const url = new URL(req.url);
+  // The ONE route that is not for staff: the showroom build reads public content with a bearer token.
+  // Cloudflare Access must let this exact path through (a "bypass" rule); the token is what protects it.
+  if (req.method === "GET" && url.pathname === "/export/site-content") {
+    if (!buildTokenOk(req, env.BUILD_TOKEN)) return plain(401, "Unauthorized", requestId);
+    try {
+      return new Response(JSON.stringify(await buildSiteContent(env.CORE_DB)), {
+        headers: secureHeaders(
+          new Headers({
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+          }),
+          requestId,
+        ),
+      });
+    } catch {
+      return plain(500, "Export failed", requestId);
+    }
+  }
   if (req.method === "GET" && url.pathname === "/healthz") {
     return new Response(JSON.stringify({ ok: true }), {
       headers: secureHeaders(new Headers({ "Content-Type": "application/json" }), requestId),

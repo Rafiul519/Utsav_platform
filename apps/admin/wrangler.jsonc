@@ -31,9 +31,52 @@
     "CANARY_WITHDRAWN_SLUG": "",
     "CANARY_PASSWORD_SLUG": "",
     "B2_ENDPOINT": "",
-    "B2_BUCKET": ""
+    "B2_BUCKET": "",
+    // "owner/name" of the GitHub repo that holds the showroom-rebuild workflow.
+    "GITHUB_REPO": "Rafiul519/utsav_platform"
   },
-  "images": { "binding": "IMAGES" }
-  // Secrets (wrangler secret put NAME): FORM_TOKEN_KEY, COOKIE_KEYS, BUILD_TOKEN,
-  // TELEGRAM_BOT_TOKEN, ALERT_CHAT_ID, HEALTHCHECK_URL, B2_KEY_ID, B2_APP_KEY, BACKUP_KEY
+  "images": { "binding": "IMAGES" },
+  // `--env staging` deploys a SEPARATE copy (own databases, buckets and addresses). Nothing is inherited, so everything is repeated.
+  "env": {
+    "staging": {
+      "name": "utsav-admin-staging",
+      "workers_dev": false,
+      "d1_databases": [
+        {
+          "binding": "CORE_DB",
+          "database_name": "utsav-core-db-staging",
+          "database_id": "REPLACE_WITH_STAGING_ID",
+          "migrations_dir": "../../migrations/core"
+        },
+        {
+          "binding": "INTAKE_DB",
+          "database_name": "utsav-intake-db-staging",
+          "database_id": "REPLACE_WITH_STAGING_ID"
+        }
+      ],
+      "r2_buckets": [
+        { "binding": "PRIVATE", "bucket_name": "utsav-private-staging" },
+        { "binding": "PUBLISHED", "bucket_name": "utsav-published-staging" }
+      ],
+      "triggers": { "crons": ["*/5 * * * *", "0 * * * *", "30 2 * * *"] },
+      "vars": {
+        "API_ORIGIN": "https://api-staging.example.com",
+        "CUSTOMER_ORIGIN": "https://c-staging.example.com",
+        "ADMIN_ORIGIN": "https://admin-staging.example.com",
+        "ACCESS_TEAM_DOMAIN": "yourteam.cloudflareaccess.com",
+        "ACCESS_AUD": "REPLACE_WITH_STAGING_ACCESS_AUD_TAG",
+        "SHOWROOM_ORIGIN": "https://www-staging.example.com",
+        "CANARY_LIVE_SLUG": "",
+        "CANARY_LIVE_MARKER": "",
+        "CANARY_WITHDRAWN_SLUG": "",
+        "CANARY_PASSWORD_SLUG": "",
+        "B2_ENDPOINT": "",
+        "B2_BUCKET": "",
+        "GITHUB_REPO": ""
+      },
+      "images": { "binding": "IMAGES" }
+    }
+  }
+  // Secrets (wrangler secret put NAME [--env staging]): FORM_TOKEN_KEY, COOKIE_KEYS, BUILD_TOKEN (32+ characters),
+  // GITHUB_DISPATCH_TOKEN, TELEGRAM_BOT_TOKEN, ALERT_CHAT_ID, HEALTHCHECK_URL, B2_KEY_ID, B2_APP_KEY, BACKUP_KEY
 }

@@ -1,7 +1,7 @@
 import type { Role, TemplateManifest } from "@utsav/shared";
 import { can, escapeAttr, escapeHtml, nextStatuses, type OrderStatus } from "@utsav/shared";
 import type { Deps, Env, Staff } from "../env";
-import { eraseOrder } from "../jobs/erase";
+import { eraseOrder, replayErasureLedger } from "../jobs/erase";
 import { groupPassword } from "../lib/password";
 import { clockLabel, formatIst } from "../lib/time";
 import { issueFormToken } from "../middleware/csrf-and-origin";
@@ -60,9 +60,11 @@ export const flashFrom = (u: URL) => {
   const msg = (u.searchParams.get("e") ?? "").slice(0, 200);
   return m === "saved"
     ? { kind: "ok" as const, text: "Save ho gaya." }
-    : m
-      ? { kind: "err" as const, text: msg || "Kuch gadbad hui." }
-      : undefined;
+    : m === "info"
+      ? { kind: "ok" as const, text: msg || "Ho gaya." }
+      : m
+        ? { kind: "err" as const, text: msg || "Kuch gadbad hui." }
+        : undefined;
 };
 
 export async function dashboard(c: Ctx): Promise<Out> {
@@ -815,6 +817,23 @@ export async function erasePost(c: Ctx): Promise<Out> {
   return result(c, r, `/orders/${id}`, `/orders/${id}`);
 }
 
+export async function replayPost(c: Ctx): Promise<Out> {
+  if ((c.form?.confirm ?? "").trim().toUpperCase() !== "REPLAY")
+    return {
+      redirect: `/health?m=err&e=${encodeURIComponent("REPLAY likhna zaroori hai. Kuch nahi hua.")}`,
+    };
+  try {
+    const r = await replayErasureLedger(c.env, c.requestId, c.deps);
+    return {
+      redirect: `/health?m=info&e=${encodeURIComponent(`Replay ho gaya: ${r.replayed} dobara erase, ${r.alreadyErased} pehle se erased, ${r.missing} database mein nahi mile.`)}`,
+    };
+  } catch {
+    return {
+      redirect: `/health?m=err&e=${encodeURIComponent("Replay poora nahi hua (B2 settings ya koi erase fail). Dobara try karein.")}`,
+    };
+  }
+}
+
 export async function healthPage(c: Ctx): Promise<Out> {
   const db = c.env.CORE_DB;
   const jobs = (
@@ -879,6 +898,11 @@ export async function healthPage(c: Ctx): Promise<Out> {
         : "Backup set hai par abhi tak chala nahi."
       : "Backup set NAHI hai (B2 aur BACKUP_KEY secrets chahiye)."
   }</p></div>
+${
+    can(c.staff.role, "erasure.run")
+      ? `<div class="card"><h3>Restore ke baad: erasures dobara lagao</h3><p>Sirf backup se database restore karne ke BAAD. Ye offsite ledger padh kar jo orders pehle erase ho chuke the unhe dobara erase karta hai, taaki unka data wapas na aaye. Likho REPLAY.</p><form method="post" action="/health/replay-ledger" class="row">${await tok(c)}<input name="confirm" autocomplete="off" size="8"><button class="alt">Replay</button></form></div>`
+      : ""
+  }
 <div class="card"><h3>Dhyan dene wali cheezein</h3><p>Failed publish: ${failedPublish?.n ?? 0} | Atke hue photo: ${stuckMedia?.n ?? 0}</p></div>
 <div class="card"><h3>Aakhri erasures</h3><table><tr><th>Order</th><th>Kaisa</th><th>Status</th><th>Khatam</th></tr>${erasures
     .map(
@@ -886,5 +910,7 @@ export async function healthPage(c: Ctx): Promise<Out> {
         `<tr><td>${e(x.ref_code)}</td><td>${e(x.kind)}</td><td class="${x.status === "failed" ? "late" : ""}">${e(x.status)}</td><td>${e(formatIst(x.finished_at))}</td></tr>`,
     )
     .join("")}</table></div>`;
-  return { html: page({ title: "Health", staff: c.staff, path: "/health", body }) };
+  return {
+    html: page({ title: "Health", staff: c.staff, path: "/health", body, flash: flashFrom(c.url) }),
+  };
 }

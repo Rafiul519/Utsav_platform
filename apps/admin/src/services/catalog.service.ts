@@ -1,5 +1,8 @@
 import type { Deps, Staff } from "../env";
+import { auditStmt } from "../lib/audit";
+import type { RegistryEntry } from "../lib/registry";
 import { isoUtc } from "../lib/time";
+import type { D1PreparedStatement } from "../lib/types";
 import { fail, guardedChange, isRupees, type Result } from "./common";
 
 type Pick2 = Pick<Deps, "now" | "uuid">;
@@ -195,4 +198,86 @@ export async function setTemplateStatus(
     },
     conflictMessage: "Template nahi mila, pehle se aisa hi hai, ya uska koi released version nahi hai.",
   });
+}
+
+export type SyncEntry = Pick<
+  RegistryEntry,
+  "slug" | "version" | "name" | "category" | "manifest" | "contentHash"
+>;
+
+/**
+ * "Sync" (Architecture 9.5): copies the templates bundled into this Worker into the database.
+ * - A template seen for the first time is added as RETIRED: the owner turns it on by hand.
+ * - A new version is added as released.
+ * - A version that already exists is NEVER changed. If its files changed without a version
+ *   bump it is reported ("changed") and left alone, because live sites were built from the old files.
+ * Safe to repeat: running it twice adds nothing the second time.
+ */
+export async function syncTemplates(
+  env: { CORE_DB: D1Database },
+  staff: Staff,
+  registry: readonly SyncEntry[],
+  requestId: string,
+  deps: Pick2,
+): Promise<Result<{ added: number; unchanged: number; changed: number }> & { changedSlugs?: string[] }> {
+  const db = env.CORE_DB;
+  const now = isoUtc(deps.now());
+  let added = 0;
+  let unchanged = 0;
+  const changedSlugs: string[] = [];
+  const stmts: D1PreparedStatement[] = [];
+  for (const e of registry) {
+    const t = await db
+      .prepare("SELECT id FROM templates WHERE slug = ?")
+      .bind(e.slug)
+      .first<{ id: string }>();
+    const templateId = t?.id ?? deps.uuid();
+    if (!t)
+      stmts.push(
+        db
+          .prepare(
+            "INSERT INTO templates (id, slug, name, category, status) VALUES (?, ?, ?, ?, 'retired')",
+          )
+          .bind(templateId, e.slug, e.name, e.category),
+      );
+    const v = t
+      ? await db
+          .prepare("SELECT content_hash h FROM template_versions WHERE template_id = ? AND version = ?")
+          .bind(templateId, e.version)
+          .first<{ h: string }>()
+      : null;
+    if (!v) {
+      stmts.push(
+        db
+          .prepare(
+            "INSERT INTO template_versions (id, template_id, version, manifest, content_hash, status, released_at) VALUES (?, ?, ?, ?, ?, 'released', ?)",
+          )
+          .bind(deps.uuid(), templateId, e.version, e.manifest, e.contentHash, now),
+      );
+      added++;
+    } else if (v.h === e.contentHash) unchanged++;
+    else changedSlugs.push(`${e.slug}@${e.version}`);
+  }
+  stmts.push(
+    auditStmt(db, {
+      id: deps.uuid(),
+      at: now,
+      staffId: staff.id,
+      action: "template.sync",
+      entityType: "template",
+      entityId: "all",
+      detail: { added, unchanged, changed: changedSlugs.length },
+      requestId,
+    }),
+  );
+  try {
+    await db.batch(stmts);
+  } catch {
+    return fail("conflict", "Sync nahi hua. Dobara try karein.");
+  }
+  return {
+    ok: true,
+    value: { added, unchanged, changed: changedSlugs.length },
+    changedSlugs,
+  };
 }

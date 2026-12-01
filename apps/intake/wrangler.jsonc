@@ -39,6 +39,31 @@
     // Exact origins only. Never "*". A test asserts this list.
     "ALLOWED_ORIGINS": "https://www.example.com,https://c.example.com",
     "SITE_ORIGIN": "https://www.example.com"
+  },
+  "env": {
+    "staging": {
+      "name": "utsav-intake-staging",
+      "workers_dev": false,
+      "d1_databases": [
+        {
+          "binding": "INTAKE_DB",
+          "database_name": "utsav-intake-db-staging",
+          "database_id": "REPLACE_WITH_STAGING_ID",
+          "migrations_dir": "../../migrations/intake"
+        }
+      ],
+      "unsafe": {
+        "bindings": [
+          { "name": "RL_ENQUIRIES", "type": "ratelimit", "namespace_id": "1101", "simple": { "limit": 5, "period": 60 } },
+          { "name": "RL_APPROVALS", "type": "ratelimit", "namespace_id": "1102", "simple": { "limit": 10, "period": 60 } },
+          { "name": "RL_CLIENT_ERRORS", "type": "ratelimit", "namespace_id": "1103", "simple": { "limit": 30, "period": 60 } }
+        ]
+      },
+      "vars": {
+        "ALLOWED_ORIGINS": "https://www-staging.example.com,https://c-staging.example.com",
+        "SITE_ORIGIN": "https://www-staging.example.com"
+      }
+    }
   }
-  // Secret (set with: wrangler secret put TURNSTILE_SECRET): TURNSTILE_SECRET
+  // Secret (set with: wrangler secret put TURNSTILE_SECRET [--env staging]): TURNSTILE_SECRET
 }

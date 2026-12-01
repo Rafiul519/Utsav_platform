@@ -1,5 +1,5 @@
-# Replace @OWNER with the GitHub usernames of both Owners.
-/packages/shared/src/security/ @OWNER
-/apps/admin/ @OWNER
-/migrations/ @OWNER
-/.github/ @OWNER
+# Add the second Owner next to @Rafiul519 on each line when there is one.
+/packages/shared/src/security/ @Rafiul519
+/apps/admin/ @Rafiul519
+/migrations/ @Rafiul519
+/.github/ @Rafiul519

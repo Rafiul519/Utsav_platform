@@ -5,3 +5,4 @@ dist/
 .astro/
 *.log
 .DS_Store
+restore/

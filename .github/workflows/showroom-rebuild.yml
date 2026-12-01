@@ -1,10 +1,15 @@
 name: Showroom rebuild
 on:
   repository_dispatch:
-    types: [showroom-rebuild] # sent by the Admin Worker when a post, offer, redirect or template changes
+    types: [showroom-rebuild] # sent by the Admin Worker when a post, offer or redirect changes
+  workflow_dispatch: # the "Rebuild" button in GitHub, if the automatic trigger ever fails
   push:
     branches: [main]
     paths: ["apps/showroom/**", "categories/**", "templates/**"]
+# Several edits in a row start several builds: only the newest one matters.
+concurrency:
+  group: showroom-rebuild
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,6 +23,7 @@ jobs:
         run: npx astro build
         env:
           PRODUCTION_BUILD: "1"
+          # Full address, for example https://admin.example.com/export/site-content
           ADMIN_EXPORT_URL: ${{ secrets.ADMIN_EXPORT_URL }}
           BUILD_TOKEN: ${{ secrets.BUILD_TOKEN }}
           PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
@@ -27,4 +33,6 @@ jobs:
       - name: Deploy
         working-directory: apps/showroom
         run: npx wrangler deploy
-        env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}" }
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -20,6 +20,22 @@
   "vars": {
     "API_ORIGIN": "https://api.example.com",
     "CONTACT_TEXT": "[WHATSAPP NUMBER]"
+  },
+  "env": {
+    "staging": {
+      "name": "utsav-delivery-staging",
+      "workers_dev": false,
+      "r2_buckets": [{ "binding": "PUBLISHED", "bucket_name": "utsav-published-staging" }],
+      "unsafe": {
+        "bindings": [
+          { "name": "RL_UNLOCK", "type": "ratelimit", "namespace_id": "2101", "simple": { "limit": 5, "period": 60 } }
+        ]
+      },
+      "vars": {
+        "API_ORIGIN": "https://api-staging.example.com",
+        "CONTACT_TEXT": "[WHATSAPP NUMBER]"
+      }
+    }
   }
-  // Secret (wrangler secret put COOKIE_KEYS): COOKIE_KEYS = "currentKey,previousKey"
+  // Secret (wrangler secret put COOKIE_KEYS [--env staging]): COOKIE_KEYS = "currentKey,previousKey"
 }
