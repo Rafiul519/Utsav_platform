@@ -33,3 +33,12 @@ export function clockLabel(startedAt: string | null, now: Date): { text: string;
     ? { text: `${h}h ${m}m left`, late: false, soon: left < 4 }
     : { text: `overdue ${h}h ${m}m`, late: true, soon: true };
 }
+
+const IST_MIN = 330;
+
+/** End moment of a site: 11:59 pm India time on (day of `base` + `days`), as UTC text (PRD B-02). */
+export function endMomentIst(base: Date, days: number): string {
+  const ist = new Date(base.getTime() + IST_MIN * 60_000);
+  const end = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + days, 23, 59, 0) - IST_MIN * 60_000;
+  return isoUtc(new Date(end));
+}

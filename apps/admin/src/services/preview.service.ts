@@ -1,14 +1,13 @@
 import {
   type OrderStatus,
   type Pointer,
-  type TemplateManifest,
-  manifestToZod,
   randomSlug,
   randomToken,
   sha256Hex,
 } from "@utsav/shared";
 import type { Deps, Env, Staff } from "../env";
 import { auditStmt, idemStmt, readIdem } from "../lib/audit";
+import { prepareRender } from "./render-order";
 import { addDays, isoUtc } from "../lib/time";
 import type { Result } from "./order.service";
 
@@ -35,17 +34,9 @@ function addPreviewBar(html: string, token: string, apiOrigin: string): string {
   return i === -1 ? html + bar : html.slice(0, i) + bar + html.slice(i);
 }
 
-/** Hash of the render output BEFORE the bar is added (Decision D-30). Path-sorted so key order never matters. */
-export async function contentHash(files: Record<string, string>): Promise<string> {
-  const canon = Object.keys(files)
-    .sort()
-    .map((p) => `${p}\n${files[p]}`)
-    .join("\n--\n");
-  return sha256Hex(canon);
-}
+export { contentHash } from "./render-order";
 
 const nowSec = (d: Date) => isoUtc(d);
-const MEDIA_FIELDS = new Set(["photo", "photos"]);
 
 interface OrderForPreview {
   id: string;
@@ -53,6 +44,7 @@ interface OrderForPreview {
   version: number;
   data: string;
   lang: "en" | "hi";
+  created_at: string;
   lifetime_days: number | null;
   price_amount_inr: number | null;
   tv_id: string;
@@ -75,7 +67,7 @@ export async function createPreview(
 
   const o = await db
     .prepare(
-      `SELECT o.id, o.status, o.version, o.data, o.lang, o.lifetime_days, o.price_amount_inr, tv.id AS tv_id, tv.manifest, t.slug AS tslug, tv.version AS tversion
+      `SELECT o.id, o.status, o.version, o.data, o.lang, o.created_at, o.lifetime_days, o.price_amount_inr, tv.id AS tv_id, tv.manifest, t.slug AS tslug, tv.version AS tversion
        FROM orders o JOIN template_versions tv ON tv.id = o.template_version_id JOIN templates t ON t.id = tv.template_id WHERE o.id = ?`,
     )
     .bind(input.orderId)
@@ -85,28 +77,9 @@ export async function createPreview(
   if (o.status !== "building") return fail("not_allowed", "Preview sirf Building status se banta hai.");
   if (!o.lifetime_days || o.price_amount_inr === null) return fail("validation", "Preview se pehle din aur price set karein.");
 
-  const manifest = JSON.parse(o.manifest) as TemplateManifest;
-  const data = manifestToZod(manifest).safeParse(JSON.parse(o.data));
-  if (!data.success) return fail("validation", "Order ki details poori ya sahi nahi hain.");
-  const render = deps.render?.(o.tslug, o.tversion);
-  if (!render) return fail("not_allowed", "Is template version ka render code is Worker mein nahi hai.");
-
-  // Every photo used in the data must be a READY photo of THIS order.
-  const ids = new Set<string>();
-  for (const f of manifest.fields) {
-    if (!MEDIA_FIELDS.has(f.type)) continue;
-    const v = (data.data as Record<string, unknown>)[f.key];
-    for (const id of Array.isArray(v) ? v : typeof v === "string" ? [v] : []) ids.add(String(id));
-  }
-  const ready = (
-    await db
-      .prepare("SELECT id, display_key, thumb_key, alt_text, width, height FROM media WHERE order_id = ? AND status = 'ready'")
-      .bind(o.id)
-      .all<{ id: string; display_key: string; thumb_key: string; alt_text: string | null; width: number; height: number }>()
-  ).results;
-  const byId = new Map(ready.map((m) => [m.id, m]));
-  for (const id of ids) if (!byId.has(id)) return fail("validation", "Kuch photos ready nahi hain ya is order ki nahi hain.");
-  if (ready.length < manifest.media.photoMin) return fail("validation", `Kam se kam ${manifest.media.photoMin} photo ready honi chahiye.`);
+  const prep = await prepareRender(db, { id: o.id, data: o.data, lang: o.lang, created_at: o.created_at, manifest: o.manifest, tslug: o.tslug, tversion: o.tversion }, deps.render);
+  if (!prep.ok) return prep;
+  const { ids, byId, files, hash } = prep.value;
 
   const now = deps.now();
   const nowIso = nowSec(now);
@@ -116,14 +89,6 @@ export async function createPreview(
   const rawToken = (deps.token ?? randomToken)();
   const expires = isoUtc(addDays(now, 7));
 
-  // Render (deterministic), hash, then add the bar.
-  const media: Record<string, { displayPath: string; thumbPath: string; alt: string; width: number; height: number }> = {};
-  for (const id of ids) {
-    const m = byId.get(id) as NonNullable<ReturnType<typeof byId.get>>;
-    media[id] = { displayPath: `m/${id}-display.webp`, thumbPath: `m/${id}-thumb.webp`, alt: m.alt_text ?? "", width: m.width, height: m.height };
-  }
-  const files = render({ data: data.data as Record<string, unknown>, media, lang: o.lang, ctx: { siteId: addressId, buildTime: nowIso, templateVersion: o.tversion } });
-  const hash = await contentHash(files);
   const withBar: Record<string, string> = { ...files, "index.html": addPreviewBar(files["index.html"] ?? "", rawToken, env.API_ORIGIN), "preview-bar.js": PREVIEW_BAR_JS };
 
   // Files first (harmless: nothing points at them yet).

@@ -29,4 +29,12 @@ export const ROUTES: Route[] = [
   { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/media/reorder$`), action: "media.write", handler: p.mediaReorderPost },
   { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/preview$`), action: "preview.create", handler: p.previewPost },
   { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/approval/record$`), action: "approval.record", handler: p.approvalRecordPost },
+  { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/payment$`), action: "orders.edit", handler: p.paymentPost },
+  { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/publish$`), action: "publish", handler: p.publishPost },
+  { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/withdraw$`), action: "site.withdraw", handler: p.withdrawPost },
+  { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/reactivate$`), action: "site.reactivate", handler: p.reactivatePost },
+  { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/renew$`), action: "site.renew", handler: p.renewPost },
+  { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/revoke-link$`), action: "site.revokeLink", handler: p.revokeLinkPost },
+  { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/reset-password$`), action: "site.resetPassword", handler: p.resetPasswordPost },
+  { method: "POST", pattern: new RegExp(`^/orders/(?<id>${UUIDISH})/google-visibility$`), action: "site.googleVisibility", handler: p.googlePost },
 ];

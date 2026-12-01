@@ -3,7 +3,9 @@ import type { Role, TemplateManifest } from "@utsav/shared";
 import type { Deps, Env, Staff } from "../env";
 import { clockLabel, formatIst } from "../lib/time";
 import { issueFormToken } from "../middleware/csrf-and-origin";
-import { dismissEnquiry, importEnquiry, createOrder, saveDetails, transitionOrder } from "../services/order.service";
+import { dismissEnquiry, importEnquiry, createOrder, saveDetails, setPayment, transitionOrder, PAYMENT_VALUES } from "../services/order.service";
+import { CONSENT_HOW, REASON_CODES, publishOrder, reactivateSite, renewSite, resetPassword, revokeLink, setGoogleVisibility, withdrawSite } from "../services/site.service";
+import { groupPassword } from "../lib/password";
 import { importLinkApprovals, recordStaffApproval } from "../services/approval.service";
 import { deleteMedia, reorderMedia, uploadMedia } from "../services/media.service";
 import { createPreview } from "../services/preview.service";
@@ -256,6 +258,7 @@ ${canMedia ? `<form method="post" action="/media/${escapeAttr(m.id)}/delete">${a
       ? `<form method="post" action="/orders/${escapeAttr(o.id)}/approval/record">${await tok(c)}<input type="hidden" name="version" value="${o.version}">
 <label>Customer ne WhatsApp par kya kaha? (zaroori)</label><textarea name="note" maxlength="500" required></textarea><button>Approval record karo</button></form>`
       : "";
+  const siteBlock = await siteSection(c, o);
   const body = `<h2>${e(o.ref_code)} <span class="badge">${e(o.status)}</span></h2>
 <div class="card">${e(o.cname)} | ${e(maskPhone(String(o.phone), c.staff.role))} | ${e(o.lang)} | ${e(o.lifetime_days)} din | Rs ${e(o.price_amount_inr ?? "-")}<br>
 Clock: ${e(clockLabel(o.clock_started_at as string | null, c.deps.now()).text)}</div>
@@ -268,6 +271,7 @@ ${
     : ""
 }
 <div class="card"><h3>Photos</h3>${photoBlocks || "<p>Is template mein photo field nahi hai.</p>"}</div>
+${siteBlock}
 ${previewBlock || linkBlock || approvalBlock ? `<div class="card"><h3>Preview aur approval</h3>${previewBlock}${linkBlock}${approvalBlock}</div>` : ""}
 <div class="card"><h3>History</h3><table>${hist.map((h) => `<tr><td>${e(formatIst(h.at))}</td><td>${e(h.from_status ?? "-")} → ${e(h.to_status)}</td><td>${e(h.note ?? "")}</td></tr>`).join("")}</table></div>`;
   return { html: page({ title: String(o.ref_code), staff: c.staff, path: "/orders", body, flash: flashFrom(c.url) }) };
@@ -343,4 +347,125 @@ export async function approvalRecordPost(c: Ctx): Promise<Out> {
   const id = c.params.id ?? "";
   const r = await recordStaffApproval(c.env, c.staff, { orderId: id, expectedVersion: num(c.form?.version) ?? -1, note: c.form?.note ?? "", idempotencyKey: c.form?.idempotency_key ?? "" }, c.requestId, c.deps);
   return result(c, r, `/orders/${id}`, `/orders/${id}`);
+}
+
+// ------------------------------------------------------------------ Part B2: site section and actions
+
+type Row = Record<string, string | number | null>;
+
+async function siteSection(c: Ctx, o: Row): Promise<string> {
+  const id = escapeAttr(String(o.id));
+  const role = c.staff.role;
+  const v = `<input type="hidden" name="version" value="${o.version}">`;
+  const parts: string[] = [];
+  const payForm = can(role, "orders.edit")
+    ? `<form method="post" action="/orders/${id}/payment" class="row">${await tok(c)}${v}<select name="payment">${PAYMENT_VALUES.map((x) => `<option${x === o.payment_status ? " selected" : ""}>${e(x)}</option>`).join("")}</select><button>Payment save</button></form>`
+    : "";
+  parts.push(`<p>Payment: <span class="badge">${e(o.payment_status)}</span></p>${payForm}`);
+
+  if (o.status === "approved" && can(role, "publish")) {
+    const unpaid = o.payment_status !== "paid";
+    parts.push(`<form method="post" action="/orders/${id}/publish">${await tok(c)}${v}
+${unpaid ? (can(role, "publish.unpaid") ? '<label>Payment nahi hua. Owner reason (10+ akshar)</label><textarea name="unpaid_reason" maxlength="500"></textarea>' : "<p>Payment confirm hone par hi publish hoga.</p>") : ""}
+<button>Publish karo</button></form>`);
+  }
+  const s = await c.env.CORE_DB.prepare(
+    `SELECT s.expires_at, s.access_mode, s.google_visible, a.slug FROM sites s LEFT JOIN site_addresses a ON a.id = s.current_address_id WHERE s.order_id = ?`,
+  )
+    .bind(o.id)
+    .first<{ expires_at: string; access_mode: string; google_visible: number; slug: string | null }>();
+  if (s?.slug && ["live", "withdrawn", "expired"].includes(String(o.status))) {
+    parts.push(`<p>Link: <code>${e(`${c.env.CUSTOMER_ORIGIN}/${s.slug}/`)}</code> | Khatam: ${e(formatIst(s.expires_at))} | ${e(s.access_mode)} | Google: ${s.google_visible ? "haan" : "nahi"}</p>`);
+    const act = async (path: string, label: string, extra = "", alt = true) =>
+      `<form method="post" action="/orders/${id}/${path}" class="row">${await tok(c)}${v}${extra}<button${alt ? ' class="alt"' : ""}>${label}</button></form>`;
+    if (o.status === "live") {
+      if (can(role, "site.withdraw")) parts.push(await act("withdraw", "Withdraw", '<input name="note" placeholder="note zaroori" required>'));
+      if (can(role, "site.revokeLink")) parts.push(await act("revoke-link", "Link badlo (purana band)"));
+      if (can(role, "site.resetPassword") && s.access_mode === "password") parts.push(await act("reset-password", "Naya password"));
+      if (can(role, "site.googleVisibility"))
+        parts.push(
+          s.google_visible
+            ? await act("google-visibility", "Google se hatao", '<input type="hidden" name="on" value="0">')
+            : s.access_mode === "link"
+              ? await act(
+                  "google-visibility",
+                  "Google par dikhao",
+                  `<input type="hidden" name="on" value="1"><input name="note" placeholder="customer ne kab/kaise haan kaha" required><input name="consent_on" placeholder="YYYY-MM-DD" required><select name="consent_how">${CONSENT_HOW.map((x) => `<option>${x}</option>`).join("")}</select>`,
+                )
+              : "",
+        );
+    }
+    if (o.status === "withdrawn" && can(role, "site.reactivate"))
+      parts.push(await act("reactivate", "Reactivate", '<input name="note" placeholder="note zaroori" required>' + (o.payment_status !== "paid" ? '<input name="unpaid_reason" placeholder="unpaid reason (10+)">' : ""), false));
+    if ((o.status === "live" || o.status === "expired") && can(role, "site.renew"))
+      parts.push(
+        await act(
+          "renew",
+          "Renew / Extend",
+          `<input name="days" value="30" size="4"><select name="reason_code">${REASON_CODES.map((x) => `<option>${x}</option>`).join("")}</select><input name="price" placeholder="price (paid ke liye)" size="8"><input name="note" placeholder="note">`,
+          false,
+        ),
+      );
+  }
+  return `<div class="card"><h3>Site</h3>${parts.join("")}</div>`;
+}
+
+function oneTime(c: Ctx, title: string, slug: string | null, password: string, id: string): Out {
+  const body = `<h2>${e(title)}</h2><div class="card">${slug ? `<p>Link: <code>${e(`${c.env.CUSTOMER_ORIGIN}/${slug}/`)}</code></p>` : ""}
+<p>Password (sirf ek baar dikhega, abhi customer ko bhej dein):</p><p><code>${e(groupPassword(password))}</code></p>
+<p><a href="/orders/${escapeAttr(id)}">Order par wapas</a></p></div>`;
+  return { html: page({ title, staff: c.staff, path: "/orders", body }) };
+}
+
+export async function paymentPost(c: Ctx): Promise<Out> {
+  const id = c.params.id ?? "";
+  const r = await setPayment(c.env, c.staff, { orderId: id, expectedVersion: num(c.form?.version) ?? -1, payment: c.form?.payment ?? "", idempotencyKey: c.form?.idempotency_key ?? "" }, c.requestId, c.deps);
+  return result(c, r, `/orders/${id}`, `/orders/${id}`);
+}
+
+export async function publishPost(c: Ctx): Promise<Out> {
+  const id = c.params.id ?? "";
+  const r = await publishOrder(c.env, c.staff, { orderId: id, expectedVersion: num(c.form?.version) ?? -1, unpaidReason: c.form?.unpaid_reason, idempotencyKey: c.form?.idempotency_key ?? "" }, c.requestId, c.deps);
+  if (!r.ok) return r.code === "not_allowed" ? { html: page({ title: "Nahi hua", staff: c.staff, path: "/orders", body: `<h2>Nahi hua</h2><p>${e(r.message)}</p><p><a href="/orders/${escapeAttr(id)}">Wapas</a></p>` }), status: 403 } : result(c, r, `/orders/${id}`, `/orders/${id}`);
+  if (r.value.password) return oneTime(c, "Site live ho gayi", r.value.slug, r.value.password, id);
+  return { redirect: `/orders/${id}?m=saved` };
+}
+
+export async function withdrawPost(c: Ctx): Promise<Out> {
+  const id = c.params.id ?? "";
+  return result(c, await withdrawSite(c.env, c.staff, { orderId: id, expectedVersion: num(c.form?.version) ?? -1, note: c.form?.note ?? "", idempotencyKey: c.form?.idempotency_key ?? "" }, c.requestId, c.deps), `/orders/${id}`, `/orders/${id}`);
+}
+
+export async function reactivatePost(c: Ctx): Promise<Out> {
+  const id = c.params.id ?? "";
+  return result(c, await reactivateSite(c.env, c.staff, { orderId: id, expectedVersion: num(c.form?.version) ?? -1, note: c.form?.note ?? "", unpaidReason: c.form?.unpaid_reason, idempotencyKey: c.form?.idempotency_key ?? "" }, c.requestId, c.deps), `/orders/${id}`, `/orders/${id}`);
+}
+
+export async function renewPost(c: Ctx): Promise<Out> {
+  const id = c.params.id ?? "";
+  const f = c.form ?? {};
+  return result(
+    c,
+    await renewSite(c.env, c.staff, { orderId: id, expectedVersion: num(f.version) ?? -1, days: num(f.days) ?? 0, reasonCode: (f.reason_code ?? "") as (typeof REASON_CODES)[number], priceAmountInr: f.price ? num(f.price) : null, note: f.note, idempotencyKey: f.idempotency_key ?? "" }, c.requestId, c.deps),
+    `/orders/${id}`,
+    `/orders/${id}`,
+  );
+}
+
+export async function revokeLinkPost(c: Ctx): Promise<Out> {
+  const id = c.params.id ?? "";
+  return result(c, await revokeLink(c.env, c.staff, { orderId: id, idempotencyKey: c.form?.idempotency_key ?? "" }, c.requestId, c.deps), `/orders/${id}`, `/orders/${id}`);
+}
+
+export async function resetPasswordPost(c: Ctx): Promise<Out> {
+  const id = c.params.id ?? "";
+  const r = await resetPassword(c.env, c.staff, { orderId: id, idempotencyKey: c.form?.idempotency_key ?? "" }, c.requestId, c.deps);
+  if (!r.ok) return result(c, r, `/orders/${id}`, `/orders/${id}`);
+  return oneTime(c, "Naya password", null, r.value.password, id);
+}
+
+export async function googlePost(c: Ctx): Promise<Out> {
+  const id = c.params.id ?? "";
+  const f = c.form ?? {};
+  return result(c, await setGoogleVisibility(c.env, c.staff, { orderId: id, on: f.on === "1", note: f.note, consentOn: f.consent_on, consentHow: f.consent_how, idempotencyKey: f.idempotency_key ?? "" }, c.requestId, c.deps), `/orders/${id}`, `/orders/${id}`);
 }

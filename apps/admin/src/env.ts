@@ -47,6 +47,7 @@ export interface Deps {
   render?: (templateSlug: string, version: string) => RenderFn | null;
   slug?: () => string;
   token?: () => string;
+  password?: () => string;
 }
 
 export interface ImageProcessor {

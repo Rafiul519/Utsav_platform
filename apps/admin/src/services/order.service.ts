@@ -445,3 +445,35 @@ export async function saveDetails(
   if (!res[0]?.meta?.changes) return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karein.");
   return { ok: true, value: out };
 }
+
+export const PAYMENT_VALUES = ["unpaid", "part", "paid", "refunded"] as const;
+
+/** Staff confirm what the customer paid. Version-checked, audited. */
+export async function setPayment(
+  env: { CORE_DB: D1Database },
+  staff: Staff,
+  input: { orderId: string; expectedVersion: number; payment: string; idempotencyKey: string },
+  requestId: string,
+  deps: Pick<Deps, "now" | "uuid">,
+): Promise<Result<{ version: number }>> {
+  const db = env.CORE_DB;
+  const scope = `order.payment:${input.orderId}`;
+  const prev = await readIdem<{ version: number }>(db, scope, input.idempotencyKey);
+  if (prev) return { ok: true, value: prev, replay: true };
+  if (!(PAYMENT_VALUES as readonly string[]).includes(input.payment)) return fail("validation", "Payment status sahi nahi hai.");
+  const o = await db.prepare("SELECT status, version FROM orders WHERE id = ?").bind(input.orderId).first<{ status: OrderStatus; version: number }>();
+  if (!o) return fail("not_found", "Order nahi mila.");
+  if (o.status === "erased") return fail("not_allowed", "Erased order badla nahi ja sakta.");
+  if (o.version !== input.expectedVersion) return fail("conflict", "Yeh order kisi aur ne badal diya hai. Page reload karein.");
+  const now = isoUtc(deps.now());
+  const out = { version: o.version + 1 };
+  const res = (await db
+    .batch([
+      db.prepare("UPDATE orders SET payment_status=?, updated_at=?, version=version+1 WHERE id=? AND version=?").bind(input.payment, now, input.orderId, o.version),
+      auditStmt(db, { id: deps.uuid(), at: now, staffId: staff.id, action: "order.payment", entityType: "order", entityId: input.orderId, detail: { to: input.payment }, requestId }),
+      idemStmt(db, scope, input.idempotencyKey, out, now),
+    ])
+    .catch(() => null)) as Array<{ meta?: { changes?: number } }> | null;
+  if (!res || !res[0]?.meta?.changes) return fail("conflict", "Save nahi hua. Page reload karein.");
+  return { ok: true, value: out };
+}

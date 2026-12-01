@@ -11,32 +11,13 @@ import { deleteMedia, reorderMedia, uploadMedia } from "../../apps/admin/src/ser
 import { createOrder, saveDetails, transitionOrder } from "../../apps/admin/src/services/order.service";
 import { contentHash, createPreview } from "../../apps/admin/src/services/preview.service";
 import { makeD1 } from "../helpers/d1-sqlite";
+import { fakeBucket } from "../helpers/r2-fake";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const manifest = readFileSync(join(ROOT, "templates", "ref-test", "manifest.json"), "utf8");
 const key = () => crypto.randomUUID();
 
 // ---------- fakes ----------
-function fakeBucket() {
-  const m = new Map<string, Uint8Array>();
-  const toBytes = (v: unknown): Uint8Array => (typeof v === "string" ? new TextEncoder().encode(v) : (v as Uint8Array));
-  return {
-    m,
-    async put(k: string, v: unknown, opts?: { onlyIf?: { etagDoesNotMatch?: string } }) {
-      if (opts?.onlyIf?.etagDoesNotMatch === "*" && m.has(k)) return null;
-      m.set(k, toBytes(v));
-      return { etag: `e${m.size}` };
-    },
-    async get(k: string) {
-      const b = m.get(k);
-      if (!b) return null;
-      return { arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), text: async () => new TextDecoder().decode(b) };
-    },
-    async delete(k: string) {
-      m.delete(k);
-    },
-  };
-}
 const webp = (n: number) => {
   const b = new Uint8Array(40 + n);
   b.set(new TextEncoder().encode("RIFF"), 0);
@@ -237,7 +218,7 @@ describe("createPreview", () => {
       data: { title: "Happy <b>Day</b>", message: "Hi", eventDate: "2026-12-25", style: "classic", hero: mediaId },
       media: { [mediaId as string]: { displayPath: `m/${mediaId}-display.webp`, thumbPath: `m/${mediaId}-thumb.webp`, alt: "", width: 800, height: 600 } },
       lang: "en",
-      ctx: { siteId: s.core.prepare("SELECT id FROM site_addresses").get() ? (s.core.prepare("SELECT id FROM site_addresses").get() as { id: string }).id : "", buildTime: "2026-11-30T10:00:00Z", templateVersion: "1.0.0" },
+      ctx: { siteId: id, buildTime: (s.core.prepare("SELECT created_at c FROM orders").get() as { c: string }).c, templateVersion: "1.0.0" },
     });
     expect(snap.h).toBe(await contentHash(files ?? {}));
   });

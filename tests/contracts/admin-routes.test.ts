@@ -25,4 +25,14 @@ describe("admin route table (deny by default)", () => {
     expect(up.length).toBe(1);
     expect(up[0]?.pattern.source.endsWith("/media$")).toBe(true);
   });
+  it("site actions use the documented minimum roles", () => {
+    const need = (m: string, a: string) => ROUTES.find((r) => r.method === "POST" && r.pattern.source.includes(`/${m}$`))?.action === a;
+    expect(need("publish", "publish")).toBe(true);
+    expect(need("reactivate", "site.reactivate")).toBe(true);
+    expect(need("google-visibility", "site.googleVisibility")).toBe(true);
+    expect(minRoleFor("site.reactivate")).toBe("owner");
+    expect(minRoleFor("site.googleVisibility")).toBe("owner");
+    expect(minRoleFor("site.withdraw")).toBe("operator");
+    expect(minRoleFor("publish")).toBe("operator");
+  });
 });
