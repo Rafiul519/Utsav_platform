@@ -45,13 +45,13 @@
         {
           "binding": "CORE_DB",
           "database_name": "utsav-core-db-staging",
-          "database_id": "REPLACE_WITH_STAGING_ID",
+          "database_id": "400d0674-8365-497a-88cf-bab1dfcf8eae",
           "migrations_dir": "../../migrations/core"
         },
         {
           "binding": "INTAKE_DB",
           "database_name": "utsav-intake-db-staging",
-          "database_id": "REPLACE_WITH_STAGING_ID"
+          "database_id": "02cf9f34-2bb4-48c4-a328-7bb776dc284e"
         }
       ],
       "r2_buckets": [
