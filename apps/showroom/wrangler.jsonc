@@ -2,7 +2,7 @@
   "name": "utsav-showroom",
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
-  // Static assets only: no database, no bucket, no secrets (Architecture 5).
+  // Static assets only: no databasee, no bucket, no secrets (Architecture 5).
   "assets": { "directory": "./dist", "not_found_handling": "404-page" },
   "env": {
     "staging": {
