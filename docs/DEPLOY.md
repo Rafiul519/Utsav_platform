@@ -11,13 +11,23 @@ Neeche `-staging` wale naam staging ke hain. Production ke liye wahi steps bina 
 npx wrangler login
 npx wrangler d1 create utsav-core-db-staging
 npx wrangler d1 create utsav-intake-db-staging
-npx wrangler r2 bucket create utsav-private-staging
-npx wrangler r2 bucket create utsav-published-staging
 ```
+**Files (photos aur websites) abhi Tigris mein rakhi jaati hain, Cloudflare R2 mein nahi.** Tigris ke steps neeche "1b" mein hain.
 Har `d1 create` ek `database_id` deta hai. Use `apps/admin/wrangler.jsonc` (env.staging) aur `apps/intake/wrangler.jsonc` (env.staging) mein `REPLACE_WITH_STAGING_ID` ki jagah daalo.
-Production ke liye `utsav-core-db`, `utsav-intake-db`, `utsav-private`, `utsav-published` banao aur upar wale (staging ke bahar wale) `REPLACE_WITH_ID` badlo.
+Production ke liye `utsav-core-db` aur `utsav-intake-db` banao aur upar wale (staging ke bahar wale) `REPLACE_WITH_ID` badlo.
 
 Wrangler files mein `example.com` wale addresses bhi apne asli addresses se badlo.
+
+## 1b. Tigris (files ki jagah)
+
+1. tigrisdata.com par signup karo (card nahi chahiye). Free: 5 GB aur har mahine 10,000 write aur 100,000 read requests.
+2. 2 buckets banao, dono **private**: staging ke liye `utsav-private-staging` aur `utsav-published-staging`. Bucket ke naam poori duniya mein unique hote hain: naam le liya gaya ho to apna kuch jodo (jaise `utsav-rafiul-private-staging`) aur wahi naam `apps/admin/wrangler.jsonc` (staging, `TIGRIS_PRIVATE_BUCKET`, `TIGRIS_PUBLISHED_BUCKET`) aur `apps/delivery/wrangler.jsonc` (staging, `TIGRIS_PUBLISHED_BUCKET`) mein likho.
+3. **2 access keys** banao (jo options dashboard dikhaye, wahi chuno):
+   - **Admin key**: dono buckets par padhna aur likhna (Editor).
+   - **Delivery key**: sirf `published` bucket par **sirf padhna** (ReadOnly). Isse customer-wala Worker kuch likh hi nahi sakta.
+   Secret sirf ek baar dikhta hai. Safe jagah save karo, kisi ko mat bhejo.
+4. Endpoint `https://t3.storage.dev` hai (wrangler files mein pehle se likha hai).
+5. Wapas R2 par jaana ho to: Cloudflare mein R2 on karo, buckets banao, `apps/admin/wrangler.jsonc` aur `apps/delivery/wrangler.jsonc` mein comment kiya hua `r2_buckets` block wapas kholo, `TIGRIS_*` lines hata do. **Code badalne ki zaroorat nahi:** Cloudflare binding hone par code usi ko use karta hai.
 
 ## 2. Database tables banao
 
@@ -35,9 +45,15 @@ npx wrangler secret put FORM_TOKEN_KEY --env staging      # koi lamba random tex
 npx wrangler secret put COOKIE_KEYS --env staging         # "naya,purana": delivery wale se SAME
 npx wrangler secret put BUILD_TOKEN --env staging         # 32+ akshar. Showroom build isi se export padhta hai
 npx wrangler secret put GITHUB_DISPATCH_TOKEN --env staging   # GitHub token (neeche 6 dekho)
+npx wrangler secret put TIGRIS_KEY_ID --env staging       # Tigris Admin key ki id
+npx wrangler secret put TIGRIS_SECRET --env staging       # Tigris Admin key ka secret
 # Baad mein (backup aur alerts): TELEGRAM_BOT_TOKEN, ALERT_CHAT_ID, HEALTHCHECK_URL, B2_KEY_ID, B2_APP_KEY, BACKUP_KEY
-cd ../delivery && npx wrangler secret put COOKIE_KEYS --env staging
-cd ../intake && npx wrangler secret put TURNSTILE_SECRET --env staging
+cd ../delivery
+npx wrangler secret put COOKIE_KEYS --env staging
+npx wrangler secret put TIGRIS_KEY_ID --env staging       # Tigris READ-ONLY key ki id
+npx wrangler secret put TIGRIS_SECRET --env staging       # us ka secret
+cd ../intake
+npx wrangler secret put TURNSTILE_SECRET --env staging
 ```
 Random text banane ke liye: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
 **BACKUP_KEY kho diya to saare backups bekaar.** Uski ek copy dono owners ke paas rakho.
@@ -61,8 +77,8 @@ Ye sirf tab kaam karta hai jab koi owner na ho. Wohi email Access ki Allow polic
 
 Repo, Settings, Secrets and variables, Actions.
 
-Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ADMIN_EXPORT_URL` (poora address, jaise `https://admin.example.com/export/site-content`), `BUILD_TOKEN` (Admin wale se SAME), `STAGING_ADMIN_EXPORT_URL`, `STAGING_BUILD_TOKEN`.
-Variables: `PUBLIC_SITE_ORIGIN`, `PUBLIC_API_ORIGIN`, `CUSTOMER_ORIGIN`, `PUBLIC_TURNSTILE_SITEKEY`, `PUBLIC_WHATSAPP_DIGITS`, aur `STAGING_SITE_ORIGIN`, `STAGING_API_ORIGIN`, `STAGING_CUSTOMER_ORIGIN`, `STAGING_TURNSTILE_SITEKEY`.
+Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `STAGING_TIGRIS_KEY_ID`, `STAGING_TIGRIS_SECRET` (Admin key, template files upload ke liye), `TIGRIS_KEY_ID`, `TIGRIS_SECRET` (production), `ADMIN_EXPORT_URL` (poora address, jaise `https://admin.example.com/export/site-content`), `BUILD_TOKEN` (Admin wale se SAME), `STAGING_ADMIN_EXPORT_URL`, `STAGING_BUILD_TOKEN`.
+Variables: `TIGRIS_ENDPOINT` (`https://t3.storage.dev`), `TIGRIS_PUBLISHED_BUCKET`, `STAGING_TIGRIS_PUBLISHED_BUCKET`, `PUBLIC_SITE_ORIGIN`, `PUBLIC_API_ORIGIN`, `CUSTOMER_ORIGIN`, `PUBLIC_TURNSTILE_SITEKEY`, `PUBLIC_WHATSAPP_DIGITS`, aur `STAGING_SITE_ORIGIN`, `STAGING_API_ORIGIN`, `STAGING_CUSTOMER_ORIGIN`, `STAGING_TURNSTILE_SITEKEY`.
 Environment: Settings, Environments, naya `production`, "Required reviewers" mein owner(s). Bina iske production deploy bina poochhe chal jayega.
 
 **Admin ko GitHub bulane ke liye token** (`GITHUB_DISPATCH_TOKEN`): GitHub, Settings, Developer settings, Fine-grained token, sirf is repo par, permission "Contents: Read and write". Admin sirf `repository_dispatch` bhejta hai. Agar ye na ho to Blog screen ka "Rebuild showroom" button bolega ki rebuild haath se karo (GitHub, Actions, Showroom rebuild, Run workflow).
@@ -103,7 +119,9 @@ Pass: sab jawab 200 aur p95 400 ms ya kam.
 
 ## Abhi verify NAHI hua (asli services par)
 
-- Cloudflare par deploy, Access bypass path, Images binding, R2 etag behaviour
+- Cloudflare par deploy, Access bypass path, Images binding
+- Tigris asli service par: signing, endpoint, conditional writes (If-Match / If-None-Match), list. Tests mein sirf nakli Tigris server hai. Pehle staging par check karo.
+- Delivery ab har page par Tigris se 1 pointer read + file read karta hai; R2 se thoda dheema ho sakta hai. Staging par `npm run load-test` se naapo.
 - Backblaze B2, Telegram, Healthchecks.io
 - GitHub Actions workflows (YAML sahi hai, par chalaye nahi gaye)
 - Cron ka 5-minute schedule CPU limit ke andar (assumption A-11)

@@ -28,7 +28,12 @@ jobs:
 
       # Template files must be in the bucket before any site can ask Delivery for them.
       - name: Upload template files
-        run: npm run upload-assets -- --run --bucket utsav-published-staging
+        run: npm run upload-assets -- --run
+        env:
+          TIGRIS_ENDPOINT: ${{ vars.TIGRIS_ENDPOINT }}
+          TIGRIS_KEY_ID: ${{ secrets.STAGING_TIGRIS_KEY_ID }}
+          TIGRIS_SECRET: ${{ secrets.STAGING_TIGRIS_SECRET }}
+          TIGRIS_PUBLISHED_BUCKET: ${{ vars.STAGING_TIGRIS_PUBLISHED_BUCKET }}
 
       # Receivers before senders: intake and delivery first, admin after, showroom last.
       - name: Deploy intake

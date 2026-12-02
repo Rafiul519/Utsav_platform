@@ -1,3 +1,5 @@
+import type { TigrisEnvVars } from "@utsav/shared";
+
 export interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
@@ -12,7 +14,8 @@ export interface ReadBucket {
   } | null>;
 }
 
-export interface Env {
+export interface Env extends TigrisEnvVars {
+  /** A Cloudflare bucket binding, OR (when none exists) filled from the Tigris settings by lib/storage.ts. */
   PUBLISHED: ReadBucket;
   RL_UNLOCK: RateLimiter;
   /** Secret: "currentKey,previousKey" */

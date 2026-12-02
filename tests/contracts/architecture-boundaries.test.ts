@@ -40,6 +40,17 @@ describe("architecture boundaries", () => {
     }
   });
 
+  it("Only Admin and Delivery know the storage keys (Intake and Showroom never see TIGRIS_*)", () => {
+    for (const app of ["intake", "showroom"]) {
+      for (const f of walk(join(ROOT, "apps", app))) expect(read(f), f).not.toMatch(/TIGRIS_/);
+    }
+  });
+
+  it("Delivery's storage helper only ever hands out get", () => {
+    const src = read(join(ROOT, "apps", "delivery", "src", "lib", "storage.ts"));
+    expect(src).not.toMatch(/\.(put|delete|list)\s*\(/);
+  });
+
   it("Delivery has no database binding, Intake has no bucket and no core_db", () => {
     for (const f of walk(join(ROOT, "apps", "delivery"))) {
       expect(read(f), f).not.toMatch(/\b(CORE_DB|INTAKE_DB|D1Database)\b/);

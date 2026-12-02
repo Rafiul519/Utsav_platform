@@ -1,8 +1,12 @@
-import type { Role } from "@utsav/shared";
+import type { Role, TigrisEnvVars } from "@utsav/shared";
 import { inspectImage } from "./lib/image";
 import { lookupRender } from "./lib/registry";
 
-export interface Env {
+/**
+ * PRIVATE and PUBLISHED are either Cloudflare bucket bindings OR, when no binding exists, Tigris
+ * (see lib/storage.ts, which fills them in before any code runs).
+ */
+export interface Env extends TigrisEnvVars {
   CORE_DB: D1Database;
   INTAKE_DB: D1Database;
   PRIVATE: R2Bucket;

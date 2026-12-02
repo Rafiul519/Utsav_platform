@@ -37,6 +37,11 @@ jobs:
         run: npx wrangler d1 migrations apply utsav-intake-db --remote --config apps/intake/wrangler.jsonc
       - name: Upload template files
         run: npm run upload-assets -- --run
+        env:
+          TIGRIS_ENDPOINT: ${{ vars.TIGRIS_ENDPOINT }}
+          TIGRIS_KEY_ID: ${{ secrets.TIGRIS_KEY_ID }}
+          TIGRIS_SECRET: ${{ secrets.TIGRIS_SECRET }}
+          TIGRIS_PUBLISHED_BUCKET: ${{ vars.TIGRIS_PUBLISHED_BUCKET }}
 
       - name: Deploy intake
         run: npx wrangler deploy --config apps/intake/wrangler.jsonc --tag "$RELEASE" --message "release $RELEASE"

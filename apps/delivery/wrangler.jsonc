@@ -6,7 +6,8 @@
   // Only the published bucket. No database, no private bucket (Architecture 5).
   // Honest limit: R2 bindings are read+write, so "read only" is a CODE rule (only .get is called),
   // enforced by tests/contracts/architecture-boundaries.test.ts.
-  "r2_buckets": [{ "binding": "PUBLISHED", "bucket_name": "utsav-published" }],
+  // FILES LIVE IN TIGRIS for now. To go back to R2: put "r2_buckets": [{ "binding": "PUBLISHED", "bucket_name": "utsav-published" }]
+  // back here and remove the TIGRIS_* lines. The code uses a Cloudflare binding automatically when one exists.
   "unsafe": {
     "bindings": [
       {
@@ -18,6 +19,9 @@
     ]
   },
   "vars": {
+    // Tigris. Secrets: TIGRIS_KEY_ID and TIGRIS_SECRET (use a READ-ONLY key for this Worker).
+    "TIGRIS_ENDPOINT": "https://t3.storage.dev",
+    "TIGRIS_PUBLISHED_BUCKET": "utsav-published",
     "API_ORIGIN": "https://api.example.com",
     "CONTACT_TEXT": "[WHATSAPP NUMBER]"
   },
@@ -25,17 +29,18 @@
     "staging": {
       "name": "utsav-delivery-staging",
       "workers_dev": false,
-      "r2_buckets": [{ "binding": "PUBLISHED", "bucket_name": "utsav-published-staging" }],
       "unsafe": {
         "bindings": [
           { "name": "RL_UNLOCK", "type": "ratelimit", "namespace_id": "2101", "simple": { "limit": 5, "period": 60 } }
         ]
       },
       "vars": {
+        "TIGRIS_ENDPOINT": "https://t3.storage.dev",
+        "TIGRIS_PUBLISHED_BUCKET": "utsav-published-staging",
         "API_ORIGIN": "https://api-staging.example.com",
         "CONTACT_TEXT": "[WHATSAPP NUMBER]"
       }
     }
   }
-  // Secret (wrangler secret put COOKIE_KEYS [--env staging]): COOKIE_KEYS = "currentKey,previousKey"
+  // Secrets (wrangler secret put NAME [--env staging]): COOKIE_KEYS = "currentKey,previousKey", TIGRIS_KEY_ID, TIGRIS_SECRET
 }

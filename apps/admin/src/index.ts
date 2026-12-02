@@ -4,6 +4,7 @@ import { defaultDeps, type Env } from "./env";
 import { handle } from "./handler";
 import { healthPing, telegramNotifier } from "./jobs/notify";
 import { runScheduled } from "./jobs/schedule";
+import { withStorage } from "./lib/storage";
 
 type AppEnv = { Bindings: Env };
 export const app = new Hono<AppEnv>();
@@ -11,7 +12,7 @@ export const app = new Hono<AppEnv>();
 app.all("*", async (c) => {
   const requestId = crypto.randomUUID();
   const started = Date.now();
-  const res = await handle(c.req.raw, c.env, defaultDeps, requestId);
+  const res = await handle(c.req.raw, withStorage(c.env), defaultDeps, requestId);
   logLine("info", "request", {
     requestId,
     method: c.req.method,
@@ -38,7 +39,7 @@ export default {
       fetch: (u: string, i?: RequestInit) => fetch(u, i),
     };
     ctx.waitUntil(
-      runScheduled(event.cron, env, deps, requestId).then((ran) =>
+      runScheduled(event.cron, withStorage(env), deps, requestId).then((ran) =>
         logLine("info", "scheduled", { cron: event.cron, jobs: ran.join(",") }),
       ),
     );

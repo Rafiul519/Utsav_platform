@@ -8,6 +8,7 @@ export * from "./security/escape";
 export * from "./security/permissions";
 export * from "./security/sanitize-blog";
 export * from "./security/state-machine";
+export * from "./storage/tigris";
 export * from "./types/domain";
 export * from "./types/manifest";
 export * from "./types/pointer";
