@@ -16,12 +16,12 @@ export const SITE = {
 };
 
 export const PLACEHOLDER = {
-  businessName: "[LEGAL BUSINESS NAME]",
-  address: "[REGISTERED ADDRESS]",
-  whatsapp: "[WHATSAPP NUMBER]",
-  email: "[CONTACT EMAIL]",
-  phone: "[PHONE NUMBER]",
-  hours: "[OPENING HOURS]",
+  businessName: "Utsav Nimontron",
+  address: "",
+  whatsapp: "+91 6002290205",
+  email: "hrafiul729@gmail.com",
+  phone: "+91 6002682367",
+  hours: "Open 24 hours",
   privacy: "[PRIVACY WORDING TO BE CONFIRMED]",
   price: "[PRICE]",
   reference: "[REFERENCE]",

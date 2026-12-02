@@ -23,7 +23,7 @@
     "TIGRIS_ENDPOINT": "https://t3.storage.dev",
     "TIGRIS_PUBLISHED_BUCKET": "utsav-published",
     "API_ORIGIN": "https://api.example.com",
-    "CONTACT_TEXT": "[WHATSAPP NUMBER]"
+    "CONTACT_TEXT": "WhatsApp: +91 6002290205"
   },
   "env": {
     "staging": {
@@ -39,7 +39,7 @@
         "TIGRIS_ENDPOINT": "https://t3.storage.dev",
         "TIGRIS_PUBLISHED_BUCKET": "utsav-published-staging",
         "API_ORIGIN": "https://api-staging.example.com",
-        "CONTACT_TEXT": "[WHATSAPP NUMBER]"
+        "CONTACT_TEXT": "WhatsApp: +91 6002290205"
       }
     }
   }

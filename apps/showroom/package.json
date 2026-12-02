@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "build:staging": "PUBLIC_SITE_ORIGIN=https://utsav-showroom-staging.broad-grass-f08b.workers.dev PUBLIC_API_ORIGIN=https://utsav-intake-staging.broad-grass-f08b.workers.dev PUBLIC_WHATSAPP_DIGITS=916002290205 astro build",
     "preview": "astro preview"
   },
   "dependencies": {

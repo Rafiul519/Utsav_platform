@@ -38,7 +38,7 @@ const { categories } = loadCatalog();
     </div>
     <div class="ft-base">
       <span>© 2026 {PLACEHOLDER.businessName}. All rights reserved.</span>
-      <span>{PLACEHOLDER.address}</span>
+      {PLACEHOLDER.address && <span>{PLACEHOLDER.address}</span>}
     </div>
   </div>
 </footer>
