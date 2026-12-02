@@ -1,11 +1,11 @@
-# REPLACE api.example.com with the real intake host before deploying (same value as PUBLIC_API_ORIGIN).
+# The intake address below must equal PUBLIC_API_ORIGIN. STAGING value now; use the real intake host for production.
 /*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://api.example.com https://cloudflareinsights.com; img-src 'self' data:; style-src 'self'; font-src 'self'; form-action 'self' https://api.example.com; base-uri 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://utsav-intake-staging.broad-grass-f08b.workers.dev https://cloudflareinsights.com; img-src 'self' data:; style-src 'self'; font-src 'self'; form-action 'self' https://utsav-intake-staging.broad-grass-f08b.workers.dev; base-uri 'none'; frame-ancestors 'none'
 
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
