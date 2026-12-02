@@ -55,8 +55,8 @@
         }
       ],
       "r2_buckets": [
-        { "binding": "PRIVATE", "bucket_name": "utsav-private-staging" },
-        { "binding": "PUBLISHED", "bucket_name": "utsav-published-staging" }
+        { "binding": "PRIVATE", "bucket_name": "utsav-private" },
+        { "binding": "PUBLISHED", "bucket_name": "utsav-published" }
       ],
       "triggers": { "crons": ["*/5 * * * *", "0 * * * *", "30 2 * * *"] },
       "vars": {
