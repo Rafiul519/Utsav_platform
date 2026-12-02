@@ -62,7 +62,11 @@
       },
       "vars": {
         "ALLOWED_ORIGINS": "https://utsav-showroom-staging.broad-grass-f08b.workers.dev,https://utsav-delivery-staging.broad-grass-f08b.workers.dev",
+<<<<<<< Updated upstream
 "SITE_ORIGIN": "https://utsav-showroom-staging.broad-grass-f08b.workers.dev"
+=======
+        "SITE_ORIGIN": "https://utsav-showroom-staging.broad-grass-f08b.workers.dev"
+>>>>>>> Stashed changes
       }
     }
   }
