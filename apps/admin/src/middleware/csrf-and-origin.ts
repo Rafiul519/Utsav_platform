@@ -5,10 +5,21 @@ export const FORM_TOKEN_TTL_SECONDS = 4 * 60 * 60;
 
 /** Same-origin check for every POST (Design 7.4). Denies when it cannot tell. */
 export function isSameOrigin(req: Request, adminOrigin: string): boolean {
+  const expected = adminOrigin.replace(/\/+$/, "");
   const site = req.headers.get("Sec-Fetch-Site");
   if (site !== null && site !== "same-origin") return false;
   const origin = req.headers.get("Origin");
-  if (origin !== null) return origin === adminOrigin.replace(/\/+$/, "");
+  if (origin !== null && origin !== "null") {
+    return origin === expected;
+  }
+  const referer = req.headers.get("Referer");
+  if (referer) {
+    try {
+      return new URL(referer).origin === expected;
+    } catch {
+      return false;
+    }
+  }
   return site === "same-origin";
 }
 
