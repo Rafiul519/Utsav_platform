@@ -3,7 +3,7 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
-  // Only the published bucket. No database, no private bucket (Architecture 5).
+  // Only the published gbucket. No database, no private bucket (Architecture 5).
   // Honest limit: R2 bindings are read+write, so "read only" is a CODE rule (only .get is called),
   // enforced by tests/contracts/architecture-boundaries.test.ts.
   // FILES LIVE IN TIGRIS for now. To go back to R2: put "r2_buckets": [{ "binding": "PUBLISHED", "bucket_name": "utsav-published" }]
