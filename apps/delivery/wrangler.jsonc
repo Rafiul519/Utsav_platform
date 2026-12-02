@@ -29,6 +29,10 @@
     "staging": {
       "name": "utsav-delivery-staging",
       "workers_dev": false,
+<<<<<<< HEAD
+=======
+      "r2_buckets": [{ "binding": "PUBLISHED", "bucket_name": "utsav-published" }],
+>>>>>>> d89e1f0945fb6009e116d59fec7633abcf5f2f70
       "unsafe": {
         "bindings": [
           { "name": "RL_UNLOCK", "type": "ratelimit", "namespace_id": "2101", "simple": { "limit": 5, "period": 60 } }

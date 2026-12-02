@@ -60,7 +60,14 @@
           "database_id": "02cf9f34-2bb4-48c4-a328-7bb776dc284e"
         }
       ],
+<<<<<<< HEAD
       // Tigris instead of R2 (see the note at the top). For R2 again: "r2_buckets": [ { "binding": "PRIVATE", "bucket_name": "utsav-private-staging" }, { "binding": "PUBLISHED", "bucket_name": "utsav-published-staging" } ]
+=======
+      "r2_buckets": [
+        { "binding": "PRIVATE", "bucket_name": "utsav-private" },
+        { "binding": "PUBLISHED", "bucket_name": "utsav-published" }
+      ],
+>>>>>>> d89e1f0945fb6009e116d59fec7633abcf5f2f70
       "triggers": { "crons": ["*/5 * * * *", "0 * * * *", "30 2 * * *"] },
       "vars": {
         "TIGRIS_ENDPOINT": "https://t3.storage.dev",
