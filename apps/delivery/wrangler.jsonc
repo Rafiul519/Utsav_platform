@@ -28,7 +28,8 @@
   "env": {
     "staging": {
       "name": "utsav-delivery-staging",
-      "workers_dev": false,
+      // Staging gets a free *.workers.dev address while there is no domain. Set to false once routes are added.
+      "workers_dev": true,
       "unsafe": {
         "bindings": [
           { "name": "RL_UNLOCK", "type": "ratelimit", "namespace_id": "2101", "simple": { "limit": 5, "period": 60 } }

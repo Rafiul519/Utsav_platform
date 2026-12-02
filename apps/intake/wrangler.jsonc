@@ -43,7 +43,8 @@
   "env": {
     "staging": {
       "name": "utsav-intake-staging",
-      "workers_dev": false,
+      // Staging gets a free *.workers.dev address while there is no domain. Set to false once routes are added.
+      "workers_dev": true,
       "d1_databases": [
         {
           "binding": "INTAKE_DB",
