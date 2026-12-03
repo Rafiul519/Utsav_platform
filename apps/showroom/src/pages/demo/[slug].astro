@@ -1,19 +1,21 @@
 ---
-import { resolve } from "node:path";
 // Live sample page for one template, rendered at build from the template's own fixture (no customer data).
-import { pathToFileURL } from "node:url";
 import { loadCatalog } from "../../lib/catalog";
+
+// The template's render.ts is loaded through Vite (not plain Node), because it imports @utsav/shared,
+// whose files have no ".ts" endings that plain Node cannot resolve.
+const renderers = import.meta.glob("../../../../../templates/*/render.ts", { eager: true }) as Record<
+  string,
+  { render: (input: unknown) => Record<string, string> }
+>;
 
 export async function getStaticPaths() {
   return loadCatalog().templates.map((t) => ({ params: { slug: t.slug }, props: { t } }));
 }
 const { t } = Astro.props;
-const root = process.env.REPO_ROOT
-  ? resolve(process.env.REPO_ROOT)
-  : resolve(process.cwd(), "..", "..");
-const mod = await import(
-  /* @vite-ignore */ pathToFileURL(resolve(root, "templates", t.slug, "render.ts")).href
-);
+const found = Object.entries(renderers).find(([k]) => k.endsWith(`/templates/${t.slug}/render.ts`));
+if (!found) throw new Error(`Template ${t.slug}: render.ts was not found for the demo page.`);
+const mod = found[1];
 const out: Record<string, string> = mod.render({
   data: t.fixtures.en,
   media: {},
