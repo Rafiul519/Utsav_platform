@@ -1,6 +1,6 @@
 import { logLine } from "@utsav/shared";
 import { Hono } from "hono";
-import { defaultDeps, type Env } from "./env";
+import { cloudflareImages, defaultDeps, type Env } from "./env";
 import { handle } from "./handler";
 import { healthPing, telegramNotifier } from "./jobs/notify";
 import { runScheduled } from "./jobs/schedule";
@@ -12,7 +12,9 @@ export const app = new Hono<AppEnv>();
 app.all("*", async (c) => {
   const requestId = crypto.randomUUID();
   const started = Date.now();
-  const res = await handle(c.req.raw, withStorage(c.env), defaultDeps, requestId);
+  // Photo uploads need the Cloudflare Images binding (IMAGES in wrangler). Without it uploads say "not set up".
+  const deps = { ...defaultDeps, image: cloudflareImages(c.env.IMAGES) };
+  const res = await handle(c.req.raw, withStorage(c.env), deps, requestId);
   logLine("info", "request", {
     requestId,
     method: c.req.method,
