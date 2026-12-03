@@ -1,5 +1,4 @@
-import type { OrderStatus, TemplateManifest } from "@utsav/shared";
-import { sha256Hex } from "@utsav/shared";
+import { logLine, type OrderStatus, sha256Hex, type TemplateManifest } from "@utsav/shared";
 import type { Deps, Env, Staff } from "../env";
 import { auditStmt } from "../lib/audit";
 import { inspectImage, isWebp, type RejectReason } from "../lib/image";
@@ -97,7 +96,20 @@ export async function uploadMedia(
 
   // 2. Quarantine
   if (input.bytes.length === 0) return reject("bad_type");
-  await env.PRIVATE.put(`quarantine/${id}`, input.bytes);
+  try {
+    await env.PRIVATE.put(`quarantine/${id}`, input.bytes);
+  } catch (err) {
+    // Storage (Tigris) refused the write: wrong bucket name, wrong key, or the key may not write.
+    logLine("error", "media_storage_put_failed", {
+      requestId,
+      reason: err instanceof Error ? err.message.slice(0, 80) : "unknown",
+    });
+    await db.prepare("UPDATE media SET status='rejected', reject_reason='could_not_process' WHERE id=?").bind(id).run();
+    return fail(
+      "conflict",
+      "Photo storage (Tigris) mein save nahi ho payi. Bucket ka naam aur key ki write permission check karo.",
+    );
+  }
   await db.prepare("UPDATE media SET status='quarantined' WHERE id=?").bind(id).run();
 
   // 3. Inspect (headers only)

@@ -26,7 +26,7 @@ app.all("*", async (c) => {
 });
 
 app.onError((err, c) => {
-  logLine("error", "unhandled", { kind: err.name });
+  logLine("error", "unhandled", { kind: err.name, reason: err.message.slice(0, 80) });
   return new Response("Something went wrong", { status: 500 });
 });
 
