@@ -12,5 +12,8 @@ export default defineConfig({
     // The CSP forbids inline styles, so every stylesheet is an external file.
     inlineStylesheets: "never",
   },
+  // The CSP forbids inline scripts too. Without this, Vite/Astro paste any script smaller than 4 KB straight into
+  // the page (an inline script), the browser blocks it, and the form falls back to a plain post with raw JSON errors.
+  vite: { build: { assetsInlineLimit: 0 } },
   integrations: [redirectsIntegration(), templateAssetsIntegration()],
 });
