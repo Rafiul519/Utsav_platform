@@ -377,12 +377,13 @@ ${canMedia ? `<form method="post" action="/media/${escapeAttr(m.id)}/delete">${a
   const body = `<h2>${e(o.ref_code)} <span class="badge">${e(o.status)}</span></h2>
 <div class="card">${e(o.cname)} | ${e(maskPhone(String(o.phone), c.staff.role))} | ${e(o.lang)} | ${e(o.lifetime_days)} din | Rs ${e(o.price_amount_inr ?? "-")}<br>
 Clock: ${e(clockLabel(o.clock_started_at as string | null, c.deps.now()).text)}</div>
+${nextStepHint(String(o.status), manifest.media.photoMin) ? `<div class="card"><h3>Agla kaam</h3><p>${e(nextStepHint(String(o.status), manifest.media.photoMin))}</p></div>` : ""}
 ${moveForms ? `<div class="card"><h3>Status badlo</h3>${moveForms}</div>` : ""}
 ${
   editable
     ? `<div class="card"><h3>Details</h3><form method="post" action="/orders/${escapeAttr(o.id)}/details">${await tok(c)}<input type="hidden" name="version" value="${o.version}">${fields}
 <label>Din</label><input name="days" value="${e(o.lifetime_days)}"><label>Price (Rs)</label><input name="price" value="${e(o.price_amount_inr ?? "")}"><p><button>Save</button></p></form>
-<p>Photos aur music ka upload agle bhag (Part B) me aayega.</p></div>`
+<p>Photos neeche "Photos" card mein upload hoti hain. Save karne se status nahi badalta: status "Status badlo" ke button se badlta hai.</p></div>`
     : ""
 }
 <div class="card"><h3>Photos</h3>${photoBlocks || "<p>Is template mein photo field nahi hai.</p>"}</div>
@@ -913,4 +914,24 @@ ${
   return {
     html: page({ title: "Health", staff: c.staff, path: "/health", body, flash: flashFrom(c.url) }),
   };
+}
+
+/** One plain line telling the operator what to do next on an order page. */
+function nextStepHint(status: string, photoMin: number): string {
+  switch (status) {
+    case "new":
+      return 'Step 1: neeche "Status badlo" mein "collecting" button dabao. Uske baad hi photos aur details ka kaam aage badhta hai.';
+    case "collecting":
+      return `Step 2: Details bharo (* wale zaroori) aur Save karo. Photos upload karo (kam se kam ${photoMin} ready). Din aur Price bhi bharo. Phir "Status badlo" mein "building" dabao.`;
+    case "building":
+      return 'Step 3: "Preview aur approval" card mein "Preview banao" dabao. Din aur Price bhare hone chahiye.';
+    case "in_preview":
+      return 'Step 4: Preview link customer ko bhejo. Customer OK bole to "Approval record karo" dabao.';
+    case "approved":
+      return 'Step 5: "Publish karo" dabao. Uske baad asli link dikhega.';
+    case "live":
+      return "Site live hai. Link neeche dikh raha hai.";
+    default:
+      return "";
+  }
 }
