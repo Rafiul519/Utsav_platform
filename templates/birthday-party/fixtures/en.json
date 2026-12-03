@@ -1,0 +1,17 @@
+{
+  "title": "Aarav",
+  "age": "5",
+  "message": "Five years of giggles, cartwheels and cake on the face! Come celebrate with us: balloons, games, a magic show and a LOT of cake. Wear your brightest colours and bring your biggest smile.",
+  "fromName": "Mama, Papa and Dida",
+  "eventDate": "2027-03-14",
+  "eventTime": "17:30",
+  "venue": "Sunshine Banquet Hall, Park Street",
+  "style": "party",
+  "hero": "11111111-1111-4111-8111-111111111111",
+  "gallery": [
+    "11111111-1111-4111-8111-111111111111",
+    "11111111-1111-4111-8111-111111111111",
+    "11111111-1111-4111-8111-111111111111"
+  ],
+  "song": "music-box"
+}

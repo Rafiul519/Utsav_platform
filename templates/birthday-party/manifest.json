@@ -1,0 +1,114 @@
+{
+  "slug": "birthday-party",
+  "name": { "en": "Birthday Party Surprise", "hi": "बर्थडे पार्टी सरप्राइज़" },
+  "category": "birthday",
+  "version": "1.0.0",
+  "languages": ["en", "hi"],
+  "platformApi": 1,
+  "fields": [
+    {
+      "key": "title",
+      "type": "text",
+      "label": { "en": "Birthday person's name", "hi": "जन्मदिन वाले का नाम" },
+      "help": { "en": "Shown big on the page, for example Aarav", "hi": "पेज पर बड़ा दिखेगा, जैसे आरव" },
+      "required": true,
+      "maxLength": 40,
+      "checklistLine": "Names"
+    },
+    {
+      "key": "age",
+      "type": "text",
+      "label": { "en": "Age (turning)", "hi": "उम्र (कितने साल के हो रहे हैं)" },
+      "required": false,
+      "maxLength": 3,
+      "checklistLine": "Names"
+    },
+    {
+      "key": "message",
+      "type": "textarea",
+      "label": { "en": "Birthday message", "hi": "जन्मदिन का संदेश" },
+      "required": true,
+      "maxLength": 600,
+      "checklistLine": "Message"
+    },
+    {
+      "key": "fromName",
+      "type": "text",
+      "label": { "en": "With love from", "hi": "प्यार के साथ (किसकी तरफ़ से)" },
+      "required": false,
+      "maxLength": 60,
+      "checklistLine": "Names"
+    },
+    {
+      "key": "eventDate",
+      "type": "date",
+      "label": { "en": "Party date", "hi": "पार्टी की तारीख" },
+      "required": true,
+      "checklistLine": "Date and time"
+    },
+    {
+      "key": "eventTime",
+      "type": "time",
+      "label": { "en": "Party time", "hi": "पार्टी का समय" },
+      "required": false,
+      "checklistLine": "Date and time"
+    },
+    {
+      "key": "venue",
+      "type": "text",
+      "label": { "en": "Venue", "hi": "जगह" },
+      "required": false,
+      "maxLength": 120,
+      "checklistLine": "Venue"
+    },
+    {
+      "key": "style",
+      "type": "choice",
+      "label": { "en": "Style", "hi": "शैली" },
+      "help": { "en": "party = colourful and playful, royal = deep blue and gold", "hi": "party = रंग-बिरंगा, royal = गहरा नीला और सुनहरा" },
+      "required": true,
+      "options": ["party", "royal"],
+      "checklistLine": "Style"
+    },
+    {
+      "key": "hero",
+      "type": "photo",
+      "label": { "en": "Main photo", "hi": "मुख्य फोटो" },
+      "required": true,
+      "checklistLine": "Photos"
+    },
+    {
+      "key": "gallery",
+      "type": "photos",
+      "label": { "en": "Memories gallery", "hi": "यादों की गैलरी" },
+      "required": false,
+      "min": 0,
+      "max": 12,
+      "checklistLine": "Photos"
+    },
+    {
+      "key": "song",
+      "type": "music",
+      "label": { "en": "Music", "hi": "संगीत" },
+      "required": false,
+      "checklistLine": "Music"
+    }
+  ],
+  "features": {
+    "passwordAllowed": true,
+    "music": true,
+    "countdown": true,
+    "languageSwitch": false
+  },
+  "media": {
+    "photoMin": 1,
+    "photoMax": 13,
+    "shapeHint": "portrait or square",
+    "musicTracks": ["music-box"]
+  },
+  "themes": ["party", "royal"],
+  "whatsappChecklist": {
+    "en": "Please send: name, age, birthday message, who it is from, party date, time and place, style (party or royal), a main photo and up to 12 gallery photos.",
+    "hi": "कृपया भेजें: नाम, उम्र, जन्मदिन का संदेश, किसकी तरफ़ से, पार्टी की तारीख, समय और जगह, शैली (party या royal), मुख्य फोटो और 12 तक गैलरी फोटो।"
+  }
+}
