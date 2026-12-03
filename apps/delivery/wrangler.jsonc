@@ -37,7 +37,7 @@
       },
       "vars": {
         "TIGRIS_ENDPOINT": "https://t3.storage.dev",
-        "TIGRIS_PUBLISHED_BUCKET": "utsav-published-staging",
+         "TIGRIS_PUBLISHED_BUCKET": "utsav-published",
         "API_ORIGIN": "https://api-staging.example.com",
         "CONTACT_TEXT": "WhatsApp: +91 6002290205"
       }
