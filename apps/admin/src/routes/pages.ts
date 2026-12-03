@@ -57,7 +57,7 @@ export async function tok(c: Ctx) {
 }
 export const flashFrom = (u: URL) => {
   const m = u.searchParams.get("m");
-  const msg = (u.searchParams.get("e") ?? "").slice(0, 200);
+  const msg = (u.searchParams.get("e") ?? "").slice(0, 400);
   return m === "saved"
     ? { kind: "ok" as const, text: "Save ho gaya." }
     : m === "info"
@@ -133,7 +133,7 @@ export function result(_c: Ctx, r: { ok: boolean; message?: string }, okTo: stri
   return r.ok
     ? { redirect: `${okTo}?m=saved` }
     : {
-        redirect: `${back}?m=err&e=${encodeURIComponent((r as { message: string }).message).slice(0, 200)}`,
+        redirect: `${back}?m=err&e=${encodeURIComponent((r as { message: string }).message).slice(0, 400)}`,
       };
 }
 
@@ -302,18 +302,41 @@ export async function orderDetail(c: Ctx): Promise<Out> {
         )
       ).join("")
     : "";
-  const fields = manifest.fields
-    .filter((f) => f.type !== "photo" && f.type !== "photos" && f.type !== "music")
+  const fieldList = manifest.fields.filter(
+    (f) => f.type !== "photo" && f.type !== "photos" && f.type !== "music",
+  );
+  const fields = fieldList
     .map((f) => {
       const v = String(data[f.key] ?? "");
-      const lab = `<label>${e(f.label.en)}${f.required ? " *" : ""}</label>`;
+      const name = `f_${f.key}`;
+      const id = `fld-${f.key}`;
+      const ex = f.example?.en ?? "";
+      const bits: string[] = [];
+      if (f.help?.en) bits.push(e(f.help.en));
+      if (ex) bits.push(`Example: <b>${e(ex)}</b>`);
+      if (f.type === "date") bits.push("Calendar se tarikh chuno");
+      if (f.type === "time") bits.push("Optional: samay chuno");
+      if (f.type === "choice") bits.push(`Inme se ek chuno: ${e((f.options ?? []).join(", "))}`);
+      const hint = bits.length ? `<div class="hint">${bits.join(" &middot; ")}</div>` : "";
+      const tag = f.required ? '<span class="req" title="Zaroori">*</span>' : '<span class="opt">optional</span>';
+      const lab = `<label for="${escapeAttr(id)}">${e(f.label.en)} ${tag}</label>${hint}`;
+      const req = f.required ? ' data-required="1"' : "";
+      const ph = ex ? ` placeholder="${escapeAttr(ex)}"` : "";
+      const max = f.maxLength ? ` maxlength="${f.maxLength}"` : "";
+      const cnt = f.maxLength
+        ? `<small class="count" data-count-for="${escapeAttr(id)}" data-max="${f.maxLength}">${v.length}/${f.maxLength}</small>`
+        : "";
+      let control: string;
       if (f.type === "choice")
-        return `${lab}<select name="f_${escapeAttr(f.key)}"><option value=""></option>${(f.options ?? []).map((x) => `<option${x === v ? " selected" : ""}>${e(x)}</option>`).join("")}</select>`;
-      if (f.type === "textarea")
-        return `${lab}<textarea name="f_${escapeAttr(f.key)}">${e(v)}</textarea>`;
-      return `${lab}<input name="f_${escapeAttr(f.key)}" value="${escapeAttr(v)}"${f.type === "date" ? ' placeholder="YYYY-MM-DD"' : f.type === "time" ? ' placeholder="HH:MM"' : ""}>`;
+        control = `<select id="${escapeAttr(id)}" name="${escapeAttr(name)}"${req}><option value="">- chuno -</option>${(f.options ?? []).map((x) => `<option${x === v ? " selected" : ""}>${e(x)}</option>`).join("")}</select>`;
+      else if (f.type === "textarea")
+        control = `<textarea id="${escapeAttr(id)}" name="${escapeAttr(name)}" rows="5"${req}${ph}${max}>${e(v)}</textarea>`;
+      else
+        control = `<input id="${escapeAttr(id)}" name="${escapeAttr(name)}" value="${escapeAttr(v)}"${req}${ph}${max}${f.type === "date" ? ' type="date"' : f.type === "time" ? ' type="time"' : ' type="text"'}>`;
+      return `<div class="field">${lab}${control}${cnt}<div class="fe" hidden></div></div>`;
     })
     .join("");
+  const requiredTotal = fieldList.filter((f) => f.required).length;
   const editable =
     can(c.staff.role, "orders.edit") &&
     ["new", "collecting", "building", "in_preview"].includes(String(o.status));
@@ -334,24 +357,51 @@ export async function orderDetail(c: Ctx): Promise<Out> {
     can(c.staff.role, "media.write") &&
     ["new", "collecting", "building"].includes(String(o.status));
   const photoFields = manifest.fields.filter((f) => f.type === "photo" || f.type === "photos");
+  const STATUS_TEXT: Record<string, string> = {
+    ready: "Taiyar",
+    pending: "Wait...",
+    quarantined: "Jaanch ho rahi hai",
+    processing: "Ban rahi hai",
+    rejected: "Reject",
+  };
   const photoBlocks = (
     await Promise.all(
       photoFields.map(async (f) => {
         const items = mediaRows.filter((m) => m.field_key === f.key);
+        const cap =
+          f.type === "photo"
+            ? 1
+            : Math.min(
+                typeof f.max === "number" ? f.max : manifest.media.photoMax,
+                manifest.media.photoMax,
+                30,
+              );
+        const readyN = items.filter((m) => m.status === "ready").length;
         const list = (
           await Promise.all(
             items.map(
               async (
                 m,
-              ) => `<li>${e(m.id.slice(0, 8))} <span class="badge">${e(m.status)}</span> ${e(m.reject_reason ?? "")}
-${canMedia ? `<form method="post" action="/media/${escapeAttr(m.id)}/delete">${await tok(c)}<button class="alt">Hatao</button></form>` : ""}</li>`,
+              ) => `<li class="ph ph-${e(m.status)}"><span class="ph-id">${e(m.id.slice(0, 8))}</span> <span class="badge ${m.status === "ready" ? "good" : m.status === "rejected" ? "bad" : ""}">${e(STATUS_TEXT[m.status] ?? m.status)}</span> ${e(m.reject_reason ?? "")}
+${canMedia ? `<form method="post" class="inline" action="/media/${escapeAttr(m.id)}/delete">${await tok(c)}<button class="alt small">Hatao</button></form>` : ""}</li>`,
             ),
           )
         ).join("");
-        const up = canMedia
-          ? `<form method="post" action="/orders/${escapeAttr(o.id)}/media" enctype="multipart/form-data">${await tok(c)}<input type="hidden" name="field_key" value="${escapeAttr(f.key)}"><input type="file" name="file" accept="image/jpeg,image/png,image/webp" required><button>Upload</button></form>`
-          : "";
-        return `<h4>${e(f.label.en)} (${f.type === "photo" ? "1 photo" : "gallery"})</h4><ul>${list}</ul>${up}`;
+        const rules = [
+          "Sirf <b>JPEG, PNG ya WebP</b> photo (GIF aur video nahi chalenge)",
+          "Ek photo <b>15 MB</b> tak",
+          f.type === "photo" ? "Is jagah <b>sirf 1</b> photo" : `Is jagah <b>max ${cap}</b> photo`,
+          manifest.media.shapeHint ? `Behtar shape: ${e(manifest.media.shapeHint)}` : "",
+        ]
+          .filter(Boolean)
+          .join(" &middot; ");
+        const full = items.filter((m) => m.status !== "rejected").length >= cap;
+        const up = !canMedia
+          ? ""
+          : full
+            ? '<p class="hint">Is jagah ki photo poori ho gayi. Nayi dalne ke liye pehle koi "Hatao" karo.</p>'
+            : `<form method="post" class="upload" action="/orders/${escapeAttr(o.id)}/media" enctype="multipart/form-data">${await tok(c)}<input type="hidden" name="field_key" value="${escapeAttr(f.key)}"><input type="file" name="file" accept="image/jpeg,image/png,image/webp" required><button type="submit">Upload karo</button></form>`;
+        return `<div class="photo-block"><h4>${e(f.label.en)} ${f.required ? '<span class="req">*</span>' : '<span class="opt">optional</span>'} <span class="count-chip">${readyN} / ${cap} taiyar</span></h4><div class="hint">${rules}</div><ul class="ph-list">${list || '<li class="hint">Abhi koi photo nahi.</li>'}</ul>${up}</div>`;
       }),
     )
   ).join("");
@@ -381,9 +431,13 @@ ${nextStepHint(String(o.status), manifest.media.photoMin) ? `<div class="card"><
 ${moveForms ? `<div class="card"><h3>Status badlo</h3>${moveForms}</div>` : ""}
 ${
   editable
-    ? `<div class="card"><h3>Details</h3><form method="post" action="/orders/${escapeAttr(o.id)}/details">${await tok(c)}<input type="hidden" name="version" value="${o.version}">${fields}
-<label>Din</label><input name="days" value="${e(o.lifetime_days)}"><label>Price (Rs)</label><input name="price" value="${e(o.price_amount_inr ?? "")}"><p><button>Save</button></p></form>
-<p>Photos neeche "Photos" card mein upload hoti hain. Save karne se status nahi badalta: status "Status badlo" ke button se badlta hai.</p></div>`
+    ? `<div class="card"><h3>Details</h3>
+<p class="hint">Neeche demo ke hisaab se example likha hai. <span class="req">*</span> wale zaroori hain. <span class="progress" id="req-progress" data-total="${requiredTotal}">Zaroori: 0 / ${requiredTotal}</span></p>
+<form method="post" class="details-form" action="/orders/${escapeAttr(o.id)}/details">${await tok(c)}<input type="hidden" name="version" value="${o.version}">${fields}
+<div class="field"><label for="fld-days">Site kitne din live rahegi <span class="req">*</span></label><div class="hint">1 se 3650 din. Jaise: <b>30</b></div><input id="fld-days" name="days" type="number" min="1" max="3650" inputmode="numeric" data-required="1" value="${e(o.lifetime_days)}"><div class="fe" hidden></div></div>
+<div class="field"><label for="fld-price">Price (Rs) <span class="req">*</span></label><div class="hint">Customer se jo paisa liya. Sirf number, jaise: <b>999</b>. Preview banane se pehle zaroori.</div><input id="fld-price" name="price" type="number" min="0" inputmode="numeric" data-required="1" value="${e(o.price_amount_inr ?? "")}"><div class="fe" hidden></div></div>
+<p><button type="submit">Save karo</button></p></form>
+<p class="hint">Save karne se status nahi badalta. Photos neeche "Photos" card mein upload hoti hain. Status "Status badlo" ke button se badlta hai.</p></div>`
     : ""
 }
 <div class="card"><h3>Photos</h3>${photoBlocks || "<p>Is template mein photo field nahi hai.</p>"}</div>

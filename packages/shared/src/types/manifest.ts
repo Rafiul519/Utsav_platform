@@ -23,6 +23,8 @@ export interface ManifestField {
   type: FieldType;
   label: Bilingual;
   help?: Bilingual;
+  /** A sample answer shown to staff as a placeholder in the order form. Never used on a customer page. */
+  example?: Bilingual;
   required: boolean;
   /** Which WhatsApp checklist line this field belongs to. */
   checklistLine?: string;

@@ -434,7 +434,15 @@ export async function transitionOrder(
       const manifest = JSON.parse(tv.manifest) as TemplateManifest;
       const parsed = manifestToZod(manifest).safeParse(JSON.parse(order.data));
       if (!parsed.success)
-        return fail("validation", "Order ki details poori/sahi nahi hain. Pehle details bharein.");
+        return fail(
+          "validation",
+          describeProblems(
+            manifest,
+            JSON.parse(order.data) as Record<string, unknown>,
+            parsed.error.issues,
+            true,
+          ),
+        );
       const ready = await db
         .prepare("SELECT COUNT(*) AS n FROM media WHERE order_id = ? AND status = 'ready'")
         .bind(order.id)
@@ -555,7 +563,7 @@ export async function saveDetails(
   for (const k of input.clearKeys ?? []) delete merged[k];
   const parsed = manifestToZod(manifest).partial().safeParse(merged);
   if (!parsed.success)
-    return fail("validation", "Kuch fields sahi nahi hain. Dobara check karein.");
+    return fail("validation", describeProblems(manifest, merged, parsed.error.issues, false));
 
   const lifetime = input.lifetimeDays;
   if (lifetime !== undefined && (!Number.isInteger(lifetime) || lifetime < 1 || lifetime > 3650))
@@ -657,4 +665,36 @@ export async function setPayment(
     .catch(() => null)) as Array<{ meta?: { changes?: number } }> | null;
   if (!res || !res[0]?.meta?.changes) return fail("conflict", "Save nahi hua. Page reload karein.");
   return { ok: true, value: out };
+}
+
+/**
+ * Plain-language list of which fields are missing or wrong, so the operator sees exactly what to fix.
+ * `strict` is the building step (missing fields matter); the save step only complains about wrong values.
+ */
+function describeProblems(
+  manifest: TemplateManifest,
+  data: Record<string, unknown>,
+  issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey> }>,
+  strict: boolean,
+): string {
+  const keys = [...new Set(issues.map((i) => String(i.path[0] ?? "")))].filter(Boolean);
+  const field = (k: string) => manifest.fields.find((f) => f.key === k);
+  const label = (k: string) => field(k)?.label.en ?? k;
+  const rule = (k: string) => {
+    const f = field(k);
+    if (!f) return "";
+    if (f.type === "date") return " (tarikh YYYY-MM-DD, jaise 2027-03-14)";
+    if (f.type === "time") return " (HH:MM, jaise 17:30)";
+    if (f.type === "choice") return ` (inme se ek: ${(f.options ?? []).join(", ")})`;
+    if (f.maxLength) return ` (1 se ${f.maxLength} akshar)`;
+    return "";
+  };
+  const missing = keys.filter((k) => data[k] === undefined || data[k] === "");
+  const wrong = keys.filter((k) => !missing.includes(k));
+  const parts: string[] = [];
+  if (strict && missing.length)
+    parts.push(`Ye abhi baaki hain: ${missing.map(label).join(", ")}.`);
+  if (wrong.length) parts.push(`Ye sahi nahi hain: ${wrong.map((k) => label(k) + rule(k)).join(", ")}.`);
+  if (!parts.length) parts.push("Kuch fields sahi nahi hain. Dobara check karein.");
+  return parts.join(" ");
 }

@@ -38,6 +38,26 @@ button{background:#5b1a2e;color:#fff;border:0;padding:9px 16px;border-radius:6px
 button.alt{background:#8a6b74}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 @media(max-width:700px){body{display:block}nav{width:auto}main{padding:16px}}
+
+.field{margin:16px 0}.field label{margin:0 0 2px}
+.req{color:#b00020;font-weight:700}.opt{font-size:12px;font-weight:400;color:#8a6b74;margin-left:4px}
+.hint{font-size:13px;color:#7a6168;margin:2px 0 6px}
+.count{display:block;text-align:right;max-width:420px;font-size:12px;color:#8a6b74}.count.near{color:#a65b00;font-weight:600}
+.details-form input,.details-form select,.details-form textarea{max-width:560px}
+.details-form textarea{min-height:110px}
+.needs{border-color:#e08a95;background:#fff7f8}
+.invalid{border-color:#b00020;background:#fde8ea;outline:2px solid #f3b6bd}
+.fe{color:#b00020;font-size:13px;margin-top:4px}
+.progress{display:inline-block;padding:2px 10px;border-radius:10px;background:#fde8ea;color:#b00020;font-weight:600}.progress.full{background:#e8f5ea;color:#1b6b2a}
+.badge.good{background:#e8f5ea;color:#1b6b2a}.badge.bad{background:#fde8ea;color:#b00020}
+.photo-block{border-top:1px solid #eadde1;padding:12px 0}.photo-block h4{margin:0 0 4px}
+.count-chip{font-size:12px;font-weight:600;background:#f4e9ec;padding:2px 8px;border-radius:10px;margin-left:6px}
+.ph-list{list-style:none;padding:0;margin:8px 0}.ph-list li{display:flex;gap:8px;align-items:center;padding:4px 0}
+form.inline{display:inline}button.small{padding:3px 10px;font-size:13px}
+form.upload{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button[disabled]{opacity:.6;cursor:wait}
+.toast{position:fixed;top:16px;right:16px;max-width:380px;z-index:99;padding:12px 16px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);cursor:pointer;font-weight:600}
+@media(max-width:700px){.toast{left:16px;right:16px;max-width:none}}
 `;
 
 const NAV: Array<{ href: string; label: string; action: Parameters<typeof can>[1] }> = [
@@ -75,7 +95,7 @@ export function page(opts: {
     : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>${escapeHtml(opts.title)} | Utsav Admin</title>
-<link rel="stylesheet" href="/static/admin.css"></head><body>
+<link rel="stylesheet" href="/static/admin.css"><script src="/static/admin.js" defer></script></head><body>
 <nav><h1>Utsav Admin</h1>${links}<div class="who">${escapeHtml(opts.staff.name)}<br>${escapeHtml(opts.staff.role)}</div></nav>
 <main>${flash}${opts.body}</main></body></html>`;
 }

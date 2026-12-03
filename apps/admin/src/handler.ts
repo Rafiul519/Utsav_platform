@@ -6,6 +6,7 @@ import { buildTokenOk } from "./middleware/build-token";
 import { isSameOrigin, UUID_RE, verifyFormToken } from "./middleware/csrf-and-origin";
 import { ROUTES } from "./routes/table";
 import { buildSiteContent } from "./services/export.service";
+import { ADMIN_JS } from "./views/admin-js";
 import { ADMIN_CSS, page } from "./views/layout";
 
 /**
@@ -54,6 +55,15 @@ export async function handle(
   if (req.method === "GET" && url.pathname === "/static/admin.css") {
     return new Response(ADMIN_CSS, {
       headers: secureHeaders(new Headers({ "Content-Type": "text/css; charset=utf-8" }), requestId),
+    });
+  }
+
+  if (req.method === "GET" && url.pathname === "/static/admin.js") {
+    return new Response(ADMIN_JS, {
+      headers: secureHeaders(
+        new Headers({ "Content-Type": "text/javascript; charset=utf-8" }),
+        requestId,
+      ),
     });
   }
 

@@ -21,6 +21,7 @@ export const manifestSchema = z
           type: z.enum(FIELD_TYPES),
           label: bilingual,
           help: bilingual.optional(),
+          example: bilingual.optional(),
           required: z.boolean(),
           checklistLine: z.string().max(80).optional(),
           maxLength: z.number().int().min(1).max(2000).optional(),
