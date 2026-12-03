@@ -299,6 +299,28 @@ describe("transitionOrder and saveDetails", () => {
     expect(o).toEqual({ c: "2026-11-30T10:00:00Z", k: "first_delivery" });
   });
 
+  it("collecting -> building counts photos uploaded through the media table (hero not in data)", async () => {
+    const s = await newOrder();
+    await tr(s, "collecting", 1);
+    const noHero = { title: "Happy", message: "Hi", eventDate: "2026-12-25", style: "classic" };
+    const sv = await saveDetails(
+      s.env,
+      s.op,
+      { orderId: s.id, expectedVersion: 2, data: noHero, idempotencyKey: key() },
+      "r",
+      deps,
+    );
+    expect(sv.ok).toBe(true);
+    const missing = await tr(s, "building", 3);
+    expect(missing.ok).toBe(false);
+    expect(!missing.ok && missing.message).toContain("photo"); // names the missing photo field
+    s.core.exec(
+      `INSERT INTO media (id,order_id,field_key,position,status,created_by,created_at)
+       VALUES ('${HERO}','${s.id}','hero',0,'ready','s-op','2026-11-30T00:00:00Z')`,
+    );
+    expect((await tr(s, "building", 3)).ok).toBe(true);
+  });
+
   it("saveDetails rejects bad fields and unknown keys, accepts partial data", async () => {
     const s = await newOrder();
     const sd = (data: Record<string, unknown>, v = 1) =>

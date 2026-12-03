@@ -10,6 +10,7 @@ import {
 import type { Deps, Staff } from "../env";
 import { auditStmt, idemStmt, readIdem } from "../lib/audit";
 import { addDays, isoUtc } from "../lib/time";
+import { withMedia } from "./order-media";
 
 export type Result<T> =
   | { ok: true; value: T; replay?: boolean }
@@ -432,13 +433,19 @@ export async function transitionOrder(
         .first<{ manifest: string }>();
       if (!tv) return fail("validation", "Template version nahi mili.");
       const manifest = JSON.parse(tv.manifest) as TemplateManifest;
-      const parsed = manifestToZod(manifest).safeParse(JSON.parse(order.data));
+      const withPhotos = await withMedia(
+        db,
+        order.id,
+        manifest,
+        JSON.parse(order.data) as Record<string, unknown>,
+      );
+      const parsed = manifestToZod(manifest).safeParse(withPhotos);
       if (!parsed.success)
         return fail(
           "validation",
           describeProblems(
             manifest,
-            JSON.parse(order.data) as Record<string, unknown>,
+            withPhotos,
             parsed.error.issues,
             true,
           ),

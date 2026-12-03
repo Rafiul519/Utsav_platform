@@ -1,5 +1,6 @@
 import { manifestToZod, sha256Hex, type TemplateManifest } from "@utsav/shared";
 import type { Deps } from "../env";
+import { withMedia } from "./order-media";
 import type { Result } from "./order.service";
 
 const fail = (
@@ -56,7 +57,8 @@ export async function prepareRender(
   }>
 > {
   const manifest = JSON.parse(o.manifest) as TemplateManifest;
-  const data = manifestToZod(manifest).safeParse(JSON.parse(o.data));
+  const withPhotos = await withMedia(db, o.id, manifest, JSON.parse(o.data) as Record<string, unknown>);
+  const data = manifestToZod(manifest).safeParse(withPhotos);
   if (!data.success) return fail("validation", "Order ki details poori ya sahi nahi hain.");
   const render = lookup?.(o.tslug, o.tversion);
   if (!render)
