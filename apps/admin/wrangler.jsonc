@@ -65,8 +65,8 @@
       "triggers": { "crons": ["*/5 * * * *", "0 * * * *", "30 2 * * *"] },
       "vars": {
         "TIGRIS_ENDPOINT": "https://t3.storage.dev",
-        "TIGRIS_PRIVATE_BUCKET": "utsav-private-staging",
-        "TIGRIS_PUBLISHED_BUCKET": "utsav-published-staging",
+        "TIGRIS_PRIVATE_BUCKET": "utsav-private",
+        "TIGRIS_PUBLISHED_BUCKET": "utsav-published",
         "API_ORIGIN": "https://utsav-intake-staging.broad-grass-f08b.workers.dev",
         "CUSTOMER_ORIGIN": "https://utsav-delivery-staging.broad-grass-f08b.workers.dev",
         "ADMIN_ORIGIN": "https://utsav-admin-staging.broad-grass-f08b.workers.dev",
