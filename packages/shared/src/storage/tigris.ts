@@ -60,6 +60,13 @@ export interface TigrisBucket {
     options?: PutOptions,
   ): Promise<{ etag: string } | null>;
   delete(key: string): Promise<void>;
+  /** This bucket's own name (a copy needs the name of the SOURCE bucket). */
+  readonly bucketName: string;
+  /**
+   * Server-side copy: Tigris copies the object itself from another bucket of the same account into this one.
+   * That is ONE request (get + put would be two) and the photo bytes never pass through the Worker.
+   */
+  copyFrom(sourceBucket: string, sourceKey: string, key: string): Promise<void>;
   list(options?: { prefix?: string; cursor?: string; limit?: number }): Promise<ListResult>;
 }
 
@@ -171,6 +178,17 @@ export function tigrisBucket(cfg: TigrisConfig, opts: TigrisOptions = {}): Tigri
   }
 
   return {
+    bucketName: cfg.bucket,
+
+    async copyFrom(sourceBucket, sourceKey, key) {
+      const src = `/${awsEncode(sourceBucket)}/${sourceKey.split("/").map(awsEncode).join("/")}`;
+      const r = await send("PUT", key, {}, null, { "x-amz-copy-source": src });
+      // S3 can answer 200 and still put an error in the body, so look inside.
+      const text = await r.text();
+      if (!r.ok) throw new Error(`storage copy ${r.status}`);
+      if (/<Error>/.test(text)) throw new Error("storage copy error");
+    },
+
     async get(key) {
       const r = await send("GET", key, {}, null);
       if (r.status === 404) {

@@ -8,6 +8,7 @@ import {
 } from "@utsav/shared";
 import type { Deps, Env, Staff } from "../env";
 import { auditStmt, idemStmt, readIdem } from "../lib/audit";
+import { copyPhoto } from "../lib/copy-photo";
 import { generatePassword } from "../lib/password";
 import { minimalPointer, pointerKey, readPointer, writePointer } from "../lib/pointer";
 import { addDays, endMomentIst, isoUtc } from "../lib/time";
@@ -291,14 +292,11 @@ export async function publishOrder(
         ["display", m.display_key],
         ["thumb", m.thumb_key],
       ] as const) {
-        const obj = await env.PRIVATE.get(src);
-        if (!obj) throw new Error("photo_missing");
-        const buf = new Uint8Array(await obj.arrayBuffer());
         const path = `m/${id}-${kind}.webp`;
         const key = `snapshots/${snapshotId}/${path}`;
-        await env.PUBLISHED.put(key, buf);
+        if (!(await copyPhoto(env, src, key))) throw new Error("photo_missing");
         written.push(key);
-        fileList[path] = { key, ct: "image/webp", bytes: buf.length };
+        fileList[path] = { key, ct: "image/webp", bytes: 0 };
       }
     }
 

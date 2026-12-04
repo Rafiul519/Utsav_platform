@@ -8,6 +8,7 @@ import {
 } from "@utsav/shared";
 import type { Deps, Env, Staff } from "../env";
 import { auditStmt, idemStmt, readIdem } from "../lib/audit";
+import { copyPhoto } from "../lib/copy-photo";
 import { addDays, isoUtc } from "../lib/time";
 import type { Result } from "./order.service";
 import { prepareRender } from "./render-order";
@@ -139,12 +140,10 @@ export async function createPreview(
         ["display", m.display_key],
         ["thumb", m.thumb_key],
       ] as const) {
-        const obj = await env.PRIVATE.get(src);
-        if (!obj) return fail("conflict", "Photo ki file nahi mili. Photo dobara upload karein.");
-        const buf = new Uint8Array(await obj.arrayBuffer());
         const path = `m/${id}-${kind}.webp`;
-        await env.PUBLISHED.put(`${base}/${path}`, buf);
-        fileList[path] = { key: `${base}/${path}`, ct: "image/webp", bytes: buf.length };
+        if (!(await copyPhoto(env, src, `${base}/${path}`)))
+          return fail("conflict", "Photo ki file nahi mili. Photo dobara upload karein.");
+        fileList[path] = { key: `${base}/${path}`, ct: "image/webp", bytes: 0 };
       }
     }
 

@@ -36,7 +36,12 @@ const xmlEsc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").rep
  * A small pretend Tigris. It CHECKS the request signature with the already verified signer from the
  * backup code (which matches the AWS test vector), so a wrong signature in the adapter fails the test.
  */
-function fakeTigris(bucket: string, opts: { pageSize?: number; failWith?: number } = {}) {
+function fakeTigris(bucket: string, opts: {
+  pageSize?: number;
+  failWith?: number;
+  /** For the copy test: where a server-side copy finds its source object. */
+  source?: (bucket: string, key: string) => Uint8Array | undefined;
+} = {}) {
   const objs = new Map<string, { bytes: Uint8Array; etag: string; at: Date; ct?: string }>();
   const calls: Array<{ method: string; host: string; path: string }> = [];
   let n = 0;
@@ -78,6 +83,13 @@ function fakeTigris(bucket: string, opts: { pageSize?: number; failWith?: number
     if (opts.failWith) return new Response("boom", { status: opts.failWith });
     // 2. behaviour
     const key = decodeURIComponent(u.pathname.slice(1));
+    if (method === "PUT" && h["x-amz-copy-source"]) {
+      const [, sb, ...rest] = decodeURIComponent(h["x-amz-copy-source"]).split("/");
+      const data = opts.source?.(sb ?? "", rest.join("/"));
+      if (!data) return new Response("<Error><Code>NoSuchKey</Code></Error>", { status: 404 });
+      objs.set(key, { bytes: data, etag: `etag${++n}`, at: NOW });
+      return new Response("<CopyObjectResult><ETag>x</ETag></CopyObjectResult>", { status: 200 });
+    }
     if (method === "PUT") {
       const cur = objs.get(key);
       if (h["if-none-match"] === "*" && cur) return new Response("", { status: 412 });
@@ -158,6 +170,19 @@ describe("Tigris adapter", () => {
     await b.put("k/two.bin", new Uint8Array([1, 2, 3, 250]));
     const two = await b.get("k/two.bin");
     expect([...new Uint8Array((await two?.arrayBuffer()) ?? new ArrayBuffer(0))].join(",")).toBe("1,2,3,250");
+  });
+
+  it("copyFrom copies from another bucket in ONE signed request, and a missing source throws", async () => {
+    const priv = make("utsav-private");
+    await priv.b.put("media/a b/display.webp", new Uint8Array([9, 8, 7]));
+    const pub = make("utsav-published", {
+      source: (bk, k) => (bk === "utsav-private" ? priv.objs.get(k)?.bytes : undefined),
+    });
+    await pub.b.copyFrom(priv.b.bucketName, "media/a b/display.webp", "snapshots/s1/m/x.webp");
+    expect(pub.calls.length).toBe(1);
+    const got = await pub.b.get("snapshots/s1/m/x.webp");
+    expect([...new Uint8Array((await got?.arrayBuffer()) ?? new ArrayBuffer(0))].join(",")).toBe("9,8,7");
+    expect(await fails(pub.b.copyFrom(priv.b.bucketName, "nope", "snapshots/s1/m/y.webp"))).toBe(true);
   });
 
   it("a missing object is null, not an error", async () => {
