@@ -296,6 +296,6 @@ describe("Part C routes: erase and health", () => {
     const html = await res.text();
     expect(html.includes("reconcile")).toBe(true);
     expect(html.includes("Backup set NAHI hai")).toBe(true);
-    expect(/style=|<script/i.test(html)).toBe(false);
+    expect(/style=|<script(?![^>]*\ssrc=)/i.test(html)).toBe(false);
   });
 });

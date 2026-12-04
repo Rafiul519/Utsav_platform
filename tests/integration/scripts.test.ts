@@ -78,6 +78,8 @@ describe("Template registry (generated)", () => {
 });
 
 describe("Template sync", () => {
+  // How many templates the registry holds (it grows as real templates are added).
+  const N = listRegistry().length;
   const fresh = () => {
     const s = setup();
     s.core.exec("DELETE FROM template_versions; DELETE FROM templates;");
@@ -86,15 +88,15 @@ describe("Template sync", () => {
   it("adds a new template as RETIRED with its released version, and repeating it adds nothing", async () => {
     const s = fresh();
     const r1 = await syncTemplates(s.env, s.op, listRegistry(), "r", s.deps);
-    expect(r1.ok && r1.value.added).toBe(1);
+    expect(r1.ok && r1.value.added).toBe(N);
     expect(
       (s.core.prepare("SELECT status FROM templates WHERE slug='ref-test'").get() as { status: string }).status,
     ).toBe("retired");
-    expect(count(s.core, "SELECT COUNT(*) n FROM template_versions WHERE status='released'")).toBe(1);
+    expect(count(s.core, "SELECT COUNT(*) n FROM template_versions WHERE status='released'")).toBe(N);
     const r2 = await syncTemplates(s.env, s.op, listRegistry(), "r", s.deps);
     expect(r2.ok && r2.value.added).toBe(0);
-    expect(r2.ok && r2.value.unchanged).toBe(1);
-    expect(count(s.core, "SELECT COUNT(*) n FROM template_versions")).toBe(1);
+    expect(r2.ok && r2.value.unchanged).toBe(N);
+    expect(count(s.core, "SELECT COUNT(*) n FROM template_versions")).toBe(N);
     expect(count(s.core, "SELECT COUNT(*) n FROM audit_log WHERE action='template.sync'")).toBe(2);
   });
 
@@ -103,7 +105,7 @@ describe("Template sync", () => {
     await syncTemplates(s.env, s.op, listRegistry(), "r", s.deps);
     s.core.exec("UPDATE template_versions SET content_hash='old-hash'");
     const r = await syncTemplates(s.env, s.op, listRegistry(), "r", s.deps);
-    expect(r.ok && r.value.changed).toBe(1);
+    expect(r.ok && r.value.changed).toBe(N);
     expect(r.ok && r.value.added).toBe(0);
     expect(
       (s.core.prepare("SELECT content_hash h FROM template_versions").get() as { h: string }).h,
@@ -115,10 +117,10 @@ describe("Template sync", () => {
     await syncTemplates(s.env, s.op, listRegistry(), "r", s.deps);
     const e = listRegistry()[0];
     if (!e) throw new Error("no template");
-    const r = await syncTemplates(s.env, s.op, [{ ...e, version: "1.1.0", contentHash: "new" }], "r", s.deps);
+    const r = await syncTemplates(s.env, s.op, [{ ...e, version: "9.9.9", contentHash: "new" }], "r", s.deps);
     expect(r.ok && r.value.added).toBe(1);
-    expect(count(s.core, "SELECT COUNT(*) n FROM template_versions")).toBe(2);
-    expect(count(s.core, "SELECT COUNT(*) n FROM templates")).toBe(1);
+    expect(count(s.core, "SELECT COUNT(*) n FROM template_versions")).toBe(N + 1);
+    expect(count(s.core, "SELECT COUNT(*) n FROM templates")).toBe(N);
   });
 
   it("through the page: operator may sync, viewer may not, the template then shows up", async () => {

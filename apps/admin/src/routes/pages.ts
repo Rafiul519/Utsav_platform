@@ -302,9 +302,7 @@ export async function orderDetail(c: Ctx): Promise<Out> {
         )
       ).join("")
     : "";
-  const fieldList = manifest.fields.filter(
-    (f) => f.type !== "photo" && f.type !== "photos" && f.type !== "music",
-  );
+  const fieldList = manifest.fields.filter((f) => f.type !== "photo" && f.type !== "photos");
   const fields = fieldList
     .map((f) => {
       const v = String(data[f.key] ?? "");
@@ -316,7 +314,10 @@ export async function orderDetail(c: Ctx): Promise<Out> {
       if (ex) bits.push(`Example: <b>${e(ex)}</b>`);
       if (f.type === "date") bits.push("Calendar se tarikh chuno");
       if (f.type === "time") bits.push("Optional: samay chuno");
-      if (f.type === "choice") bits.push(`Inme se ek chuno: ${e((f.options ?? []).join(", "))}`);
+      const choices = f.type === "music" ? manifest.media.musicTracks : (f.options ?? []);
+      if (f.type === "choice") bits.push(`Inme se ek chuno: ${e(choices.join(", "))}`);
+      if (f.type === "music")
+        bits.push("Ye gana customer ke page par chalega. Khali chhodo to koi music nahi");
       const hint = bits.length ? `<div class="hint">${bits.join(" &middot; ")}</div>` : "";
       const tag = f.required ? '<span class="req" title="Zaroori">*</span>' : '<span class="opt">optional</span>';
       const lab = `<label for="${escapeAttr(id)}">${e(f.label.en)} ${tag}</label>${hint}`;
@@ -327,8 +328,8 @@ export async function orderDetail(c: Ctx): Promise<Out> {
         ? `<small class="count" data-count-for="${escapeAttr(id)}" data-max="${f.maxLength}">${v.length}/${f.maxLength}</small>`
         : "";
       let control: string;
-      if (f.type === "choice")
-        control = `<select id="${escapeAttr(id)}" name="${escapeAttr(name)}"${req}><option value="">- chuno -</option>${(f.options ?? []).map((x) => `<option${x === v ? " selected" : ""}>${e(x)}</option>`).join("")}</select>`;
+      if (f.type === "choice" || f.type === "music")
+        control = `<select id="${escapeAttr(id)}" name="${escapeAttr(name)}"${req}><option value="">${f.type === "music" ? "- koi music nahi -" : "- chuno -"}</option>${choices.map((x) => `<option${x === v ? " selected" : ""}>${e(x)}</option>`).join("")}</select>`;
       else if (f.type === "textarea")
         control = `<textarea id="${escapeAttr(id)}" name="${escapeAttr(name)}" rows="5"${req}${ph}${max}>${e(v)}</textarea>`;
       else

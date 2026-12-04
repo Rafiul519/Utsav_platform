@@ -1,4 +1,4 @@
-import { statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { listTemplateDirs, templateFiles } from "./registry-build";
 
@@ -49,3 +49,23 @@ export function planUploads(
   return { items, skipped };
 }
 
+
+/**
+ * The same files as planUploads, but as "path inside apps/delivery/public" -> bytes.
+ * Delivery serves them straight from its own deploy (Workers static assets), so nothing has to be uploaded by hand.
+ * Path: _t/<template>/<version>/<file>, the same address Delivery already uses.
+ */
+export function deliveryAssetFiles(
+  root: string,
+  versionOf: (slug: string) => string,
+): Map<string, Buffer> {
+  const out = new Map<string, Buffer>();
+  for (const it of planUploads(root, versionOf).items) out.set(it.key, readFileSync(it.file));
+  return out;
+}
+
+/** Cache and safety headers for those files (a version's files never change, so one year). */
+export const DELIVERY_ASSET_HEADERS = `/_t/*
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff
+`;

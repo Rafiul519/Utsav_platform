@@ -257,7 +257,8 @@ describe("response headers", () => {
     const t = await jwt();
     for (const path of ["/", "/inbox", "/orders", "/orders/new"]) {
       const h = await (await get(path, t, env, deps)).text();
-      expect(/ style=|<style|<script/i.test(h)).toBe(false);
+      // No inline style or script. A <script src="/static/admin.js"> (our own file, allowed by the CSP) is fine.
+      expect(/ style=|<style|<script(?![^>]*\ssrc=)/i.test(h)).toBe(false);
     }
   });
 });
