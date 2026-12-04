@@ -1,5 +1,6 @@
 {
   "name": "utsav-delivery",
+"assets": { "directory": "./public" },
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
@@ -28,6 +29,7 @@
   "env": {
     "staging": {
       "name": "utsav-delivery-staging",
+    "assets": { "directory": "./public" },
       // Staging gets a free *.workers.dev address while there is no domain. Set to false once routes are added.
       "workers_dev": true,
       "unsafe": {
