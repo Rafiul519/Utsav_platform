@@ -227,6 +227,7 @@ Platform owner/dev yeh karega (aapka kaam nahi):
 | `forbidden word "fetch"` | comment mein bhi aa gaya | shabd badlo |
 | `render() throws when there are no photos` | `media[id].displayPath` bina check | `if (m)` check lagao |
 | `output differs between two runs` | `Date.now` / `Math.random` render mein | hata do, JS mein karo |
+| CSS kuch lagti hi nahi (file khulti hai par style nahi) | copy-paste se invisible zero-width space aa gaya (`\u200B`) | checker ka section 0 pakadta hai; file mein se hata do |
 | Page bina CSS ke khulta hai | version badla par CSS/JS publish nahi hui | owner `npm run registry` + deploy kare |
 | Music nahi bajta | order mein music chuna nahi / tap se pehle play | `data-music` flag + tap par `resume()` |
 

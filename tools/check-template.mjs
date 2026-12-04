@@ -44,6 +44,14 @@ for (const f of ["manifest.json", "render.ts", "template.css", "template.js", "p
   check(existsSync(join(dir, f)), `file exists: ${f}`, `MISSING FILE: ${f}`);
 if (fails) process.exit(1);
 
+// ---------- 0. hidden characters ----------
+console.log("0. hidden characters");
+for (const f of ["manifest.json", "render.ts", "template.css", "template.js", "pricing.json", "fixtures/en.json", "fixtures/hi.json"]) {
+  const t = readFileSync(join(dir, f), "utf8");
+  const n = (t.match(/[\u200B\u200C\u200D\u2060\uFEFF\u00A0]/g) ?? []).length;
+  check(n === 0, `${f}: no hidden characters`, `${f}: ${n} hidden invisible character(s) (zero-width space etc., usually from copy-paste). They silently break CSS. Delete and retype those lines`);
+}
+
 // ---------- 1. manifest ----------
 console.log("\n1. manifest.json");
 const m = readJson(join(dir, "manifest.json"));

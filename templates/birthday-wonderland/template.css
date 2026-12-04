@@ -11,12 +11,12 @@
 --text-light: #fff8eb;
 --text-dim: #cbbce0;
 }
-​{
+{
 box-sizing: border-box;
 margin: 0;
 padding: 0;
 }
-​body {
+body {
 font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 background: radial-gradient(circle at top, #28174c 0%, var(--bg-night) 70%);
 color: var(--text-light);
@@ -24,7 +24,7 @@ min-height: 100vh;
 line-height: 1.55;
 overflow-x: hidden;
 }
-​.fx-canvas {
+.fx-canvas {
 position: fixed;
 inset: 0;
 width: 100%;
@@ -32,7 +32,7 @@ height: 100%;
 pointer-events: none;
 z-index: 60;
 }
-​.page-wrap {
+.page-wrap {
 max-width: 560px;
 margin: 0 auto;
 padding: 28px 16px 72px;
@@ -40,7 +40,7 @@ display: flex;
 flex-direction: column;
 gap: 22px;
 }
-​.card {
+.card {
 background: var(--card-glass);
 border: 1px solid var(--card-border);
 border-radius: 22px;
@@ -48,17 +48,17 @@ padding: 24px 18px;
 text-align: center;
 box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
-​.sec-title {
+.sec-title {
 font-size: 1.35rem;
 color: var(--gold);
 margin-bottom: 6px;
 }
-​.sec-hint {
+.sec-hint {
 font-size: 0.9rem;
 color: var(--text-dim);
 margin-bottom: 16px;
 }
-​/* 0. Grand Reveal Overlay */
+/* 0. Grand Reveal Overlay */
 .reveal-screen {
 position: fixed;
 inset: 0;
@@ -70,12 +70,12 @@ justify-content: center;
 padding: 20px;
 transition: opacity 0.6s ease, visibility 0.6s ease;
 }
-​.reveal-screen.opened {
+.reveal-screen.opened {
 opacity: 0;
 visibility: hidden;
 pointer-events: none;
 }
-​.reveal-card {
+.reveal-card {
 background: rgba(255, 255, 255, 0.08);
 border: 2px solid var(--gold);
 border-radius: 26px;
@@ -84,7 +84,7 @@ max-width: 400px;
 width: 100%;
 text-align: center;
 }
-​.sparkle-badge {
+.sparkle-badge {
 display: inline-block;
 background: rgba(255, 209, 102, 0.16);
 color: var(--gold);
@@ -95,15 +95,15 @@ font-weight: 700;
 letter-spacing: 1px;
 margin-bottom: 14px;
 }
-​.reveal-name {
+.reveal-name {
 font-size: 2.2rem;
 margin-bottom: 8px;
 }
-​.reveal-sub {
+.reveal-sub {
 color: var(--text-dim);
 margin-bottom: 22px;
 }
-​.btn-gold {
+.btn-gold {
 background: linear-gradient(135deg, var(--gold), var(--gold-deep));
 color: #1c1104;
 border: none;
@@ -115,17 +115,17 @@ cursor: pointer;
 width: 100%;
 box-shadow: 0 6px 20px rgba(255, 209, 102, 0.3);
 }
-​.small-btn {
+.small-btn {
 width: auto;
 padding: 10px 24px;
 margin-top: 12px;
 }
-​/* Hero Banner */
+/* Hero Banner */
 .hero-banner {
 text-align: center;
 padding: 16px 8px 6px;
 }
-​.hbd-animated {
+.hbd-animated {
 font-size: 1.1rem;
 font-weight: 800;
 letter-spacing: 2px;
@@ -133,32 +133,32 @@ text-transform: uppercase;
 color: var(--pink);
 animation: pulseGlow 2s infinite alternate;
 }
-​.hero-title {
+.hero-title {
 font-size: clamp(2.2rem, 7vw, 3.1rem);
 color: var(--gold);
 line-height: 1.15;
 margin: 6px 0;
 }
-​.hero-sub {
+.hero-sub {
 color: var(--text-dim);
 font-size: 1.05rem;
 }
-​@keyframes pulseGlow {
+@keyframes pulseGlow {
 from { transform: scale(0.98); opacity: 0.85; }
 to { transform: scale(1.04); opacity: 1; }
 }
-​/* 1. Cake & Candles */
+/* 1. Cake & Candles */
 .cake-stage {
 margin: 14px auto 4px;
 max-width: 240px;
 }
-​.candles-row {
+.candles-row {
 display: flex;
 justify-content: center;
 gap: 26px;
 margin-bottom: -4px;
 }
-​.candle {
+.candle {
 background: none;
 border: none;
 cursor: pointer;
@@ -167,7 +167,7 @@ flex-direction: column;
 align-items: center;
 padding: 4px;
 }
-​.flame {
+.flame {
 width: 14px;
 height: 22px;
 background: radial-gradient(circle, #fff 15%, #ffbe0b 55%, #fb5607 95%);
@@ -175,44 +175,44 @@ border-radius: 50% 50% 35% 35%;
 box-shadow: 0 0 14px #ffbe0b;
 animation: flicker 0.4s infinite alternate;
 }
-​.candle.blown .flame {
+.candle.blown .flame {
 opacity: 0;
 transform: scale(0.2);
 transition: opacity 0.3s, transform 0.3s;
 }
-​.wick {
+.wick {
 width: 2px;
 height: 6px;
 background: #333;
 }
-​.wax {
+.wax {
 width: 12px;
 height: 36px;
 background: repeating-linear-gradient(45deg, #fff, #fff 5px, var(--pink) 5px, var(--pink) 10px);
 border-radius: 3px;
 }
-​@keyframes flicker {
+@keyframes flicker {
 from { transform: scale(0.95) rotate(-3deg); }
 to { transform: scale(1.06) rotate(3deg); }
 }
-​.cake-top {
+.cake-top {
 height: 24px;
 background: #fff3e0;
 border-radius: 14px 14px 4px 4px;
 border-bottom: 5px solid var(--pink);
 }
-​.cake-body {
+.cake-body {
 height: 54px;
 background: linear-gradient(180deg, #ff8fab, #fb6f92);
 border-radius: 0 0 12px 12px;
 }
-​.cake-plate {
+.cake-plate {
 height: 10px;
 background: var(--gold);
 border-radius: 999px;
 margin: 4px -14px 0;
 }
-​/* 2. Personal Letter */
+/* 2. Personal Letter */
 .envelope-box {
 background: linear-gradient(135deg, #3c1e6e, #241145);
 border: 1px solid var(--gold);
@@ -220,7 +220,7 @@ border-radius: 16px;
 padding: 22px 18px;
 cursor: pointer;
 }
-​.seal-heart {
+.seal-heart {
 display: inline-flex;
 width: 48px;
 height: 48px;
@@ -232,7 +232,7 @@ justify-content: center;
 font-size: 1.4rem;
 margin-bottom: 10px;
 }
-​.letter-paper {
+.letter-paper {
 display: none;
 background: #fffaf0;
 color: #2b1d12;
@@ -241,50 +241,50 @@ padding: 20px 16px;
 text-align: left;
 font-family: Georgia, serif;
 }
-​.envelope-box.open .envelope-front {
+.envelope-box.open .envelope-front {
 display: none;
 }
-​.envelope-box.open .letter-paper {
+.envelope-box.open .letter-paper {
 display: block;
 }
-​.letter-text {
+.letter-text {
 font-size: 1.02rem;
 line-height: 1.65;
 margin-bottom: 14px;
 }
-​.letter-sign {
+.letter-sign {
 font-weight: 700;
 font-style: italic;
 text-align: right;
 color: #8c5a19;
 }
-​/* 3. Memory Lane */
+/* 3. Memory Lane */
 .polaroid-grid {
 display: grid;
 grid-template-columns: repeat(2, 1fr);
 gap: 12px;
 }
-​.polaroid {
+.polaroid {
 background: #fff;
 color: #222;
 padding: 8px 8px 10px;
 border-radius: 8px;
 box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
 }
-​.polaroid img {
+.polaroid img {
 width: 100%;
 aspect-ratio: 1 / 1;
 object-fit: cover;
 border-radius: 4px;
 display: block;
 }
-​.pol-cap {
+.pol-cap {
 font-size: 0.78rem;
 font-weight: 700;
 color: #555;
 margin-top: 6px;
 }
-​/* 4. Scratch Card */
+/* 4. Scratch Card */
 .scratch-wrap {
 position: relative;
 width: 300px;
@@ -295,7 +295,7 @@ border-radius: 16px;
 overflow: hidden;
 border: 2px solid var(--gold);
 }
-​.scratch-secret {
+.scratch-secret {
 position: absolute;
 inset: 0;
 background: linear-gradient(135deg, #2b1752, #481e78);
@@ -307,11 +307,11 @@ padding: 12px;
 font-weight: 700;
 color: var(--gold);
 }
-​.secret-icon {
+.secret-icon {
 font-size: 1.5rem;
 margin-bottom: 4px;
 }
-​.scratch-canvas {
+.scratch-canvas {
 position: absolute;
 inset: 0;
 width: 100%;
@@ -319,13 +319,13 @@ height: 100%;
 touch-action: none;
 cursor: pointer;
 }
-​/* 5. Gift Box */
+/* 5. Gift Box */
 .gift-box {
 max-width: 260px;
 margin: 8px auto 0;
 cursor: pointer;
 }
-​.gift-lid {
+.gift-lid {
 height: 28px;
 background: var(--pink);
 border-radius: 8px;
@@ -333,7 +333,7 @@ border-bottom: 4px solid #c9184a;
 position: relative;
 transition: transform 0.4s ease;
 }
-​.gift-bow {
+.gift-bow {
 width: 36px;
 height: 14px;
 background: var(--gold);
@@ -343,14 +343,14 @@ top: -10px;
 left: 50%;
 transform: translateX(-50%);
 }
-​.gift-base {
+.gift-base {
 height: 82px;
 width: 90%;
 margin: 0 auto;
 background: linear-gradient(90deg, #ff4d6d 42%, var(--gold) 42%, var(--gold) 58%, #ff4d6d 58%);
 border-radius: 0 0 12px 12px;
 }
-​.gift-reward {
+.gift-reward {
 display: none;
 background: rgba(255, 209, 102, 0.14);
 border: 1px solid var(--gold);
@@ -360,20 +360,20 @@ margin-top: 12px;
 font-weight: 700;
 color: var(--gold);
 }
-​.gift-box.unboxed .gift-lid {
+.gift-box.unboxed .gift-lid {
 transform: translateY(-16px) rotate(-8deg);
 }
-​.gift-box.unboxed .gift-reward {
+.gift-box.unboxed .gift-reward {
 display: block;
 }
-​/* 6. Fun Zone */
+/* 6. Fun Zone */
 .tab-bar {
 display: flex;
 gap: 8px;
 justify-content: center;
 margin-bottom: 18px;
 }
-​.tab-btn {
+.tab-btn {
 background: rgba(255, 255, 255, 0.08);
 color: var(--text-light);
 border: 1px solid var(--card-border);
@@ -383,22 +383,22 @@ font-size: 0.85rem;
 font-weight: 600;
 cursor: pointer;
 }
-​.tab-btn.active {
+.tab-btn.active {
 background: var(--gold);
 color: #1c1104;
 }
-​.tab-pane {
+.tab-pane {
 display: none;
 }
-​.tab-pane.active {
+.tab-pane.active {
 display: block;
 }
-​.quiz-q {
+.quiz-q {
 font-size: 1.05rem;
 font-weight: 600;
 margin-bottom: 14px;
 }
-​.btn-outline {
+.btn-outline {
 background: transparent;
 color: var(--gold);
 border: 1px solid var(--gold);
@@ -407,7 +407,7 @@ border-radius: 12px;
 font-weight: 700;
 cursor: pointer;
 }
-​.quiz-ans {
+.quiz-ans {
 margin-top: 14px;
 padding: 12px;
 border-radius: 12px;
@@ -415,17 +415,17 @@ background: rgba(76, 201, 240, 0.15);
 color: var(--cyan);
 font-weight: 700;
 }
-​.hidden {
+.hidden {
 display: none;
 }
-​/* Puzzle */
+/* Puzzle */
 .puzzle-grid {
 display: grid;
 grid-template-columns: repeat(3, 68px);
 gap: 6px;
 justify-content: center;
 }
-​.puz-tile {
+.puz-tile {
 height: 68px;
 border-radius: 10px;
 border: 1px solid var(--gold);
@@ -435,19 +435,19 @@ font-size: 1.3rem;
 font-weight: 800;
 cursor: pointer;
 }
-​.puz-tile.empty {
+.puz-tile.empty {
 background: rgba(255, 255, 255, 0.03);
 border-style: dashed;
 cursor: default;
 }
-​/* Spin Wheel */
+/* Spin Wheel */
 .wheel-wrap {
 position: relative;
 width: 180px;
 height: 180px;
 margin: 0 auto;
 }
-​.wheel-pointer {
+.wheel-pointer {
 position: absolute;
 top: -12px;
 left: 50%;
@@ -456,7 +456,7 @@ color: var(--gold);
 font-size: 1.3rem;
 z-index: 2;
 }
-​.spin-wheel {
+.spin-wheel {
 width: 100%;
 height: 100%;
 border-radius: 50%;
@@ -464,20 +464,20 @@ border: 4px solid var(--gold);
 background: conic-gradient(#ff6b9d 0deg 60deg, #4cc9f0 60deg 120deg, #ffd166 120deg 180deg, #9b5de5 180deg 240deg, #00bbf9 240deg 300deg, #f15bb5 300deg 360deg);
 transition: transform 3s cubic-bezier(0.17, 0.67, 0.12, 0.99);
 }
-​.wheel-result {
+.wheel-result {
 margin-top: 12px;
 font-weight: 700;
 color: var(--gold);
 min-height: 24px;
 }
-​/* 7. Wish Garden */
+/* 7. Wish Garden */
 .stars-sky {
 display: flex;
 justify-content: center;
 gap: 28px;
 margin: 12px 0 16px;
 }
-​.star-node {
+.star-node {
 width: 52px;
 height: 52px;
 border-radius: 50%;
@@ -487,19 +487,19 @@ color: var(--gold);
 font-size: 1.6rem;
 cursor: pointer;
 }
-​.star-node.active {
+.star-node.active {
 background: var(--gold);
 color: #1c1104;
 box-shadow: 0 0 18px var(--gold);
 }
-​.star-wish-box {
+.star-wish-box {
 background: rgba(0, 0, 0, 0.25);
 border-radius: 12px;
 padding: 14px;
 font-style: italic;
 color: var(--text-light);
 }
-​/* 8. Photo Booth */
+/* 8. Photo Booth */
 .booth-frame {
 position: relative;
 max-width: 290px;
@@ -508,24 +508,24 @@ padding: 12px;
 border-radius: 18px;
 background: #1d1238;
 }
-​.frame-gold { border: 4px solid var(--gold); }
+.frame-gold { border: 4px solid var(--gold); }
 .frame-neon { border: 4px solid var(--cyan); box-shadow: 0 0 16px rgba(76, 201, 240, 0.4); }
 .frame-rose { border: 4px solid var(--pink); }
-​.booth-prop {
+.booth-prop {
 position: absolute;
 top: -16px;
 left: 50%;
 transform: translateX(-50%);
 font-size: 2.2rem;
 }
-​.booth-img {
+.booth-img {
 width: 100%;
 aspect-ratio: 1 / 1;
 object-fit: cover;
 border-radius: 10px;
 display: block;
 }
-​.booth-placeholder {
+.booth-placeholder {
 aspect-ratio: 1 / 1;
 background: linear-gradient(135deg, #3a1c71, #d76d77);
 border-radius: 10px;
@@ -534,24 +534,24 @@ flex-direction: column;
 align-items: center;
 justify-content: center;
 }
-​.booth-initial {
+.booth-initial {
 font-size: 3.5rem;
 font-weight: 800;
 }
-​.booth-banner {
+.booth-banner {
 margin-top: 8px;
 font-size: 0.85rem;
 font-weight: 700;
 color: var(--gold);
 }
-​.booth-controls {
+.booth-controls {
 display: flex;
 flex-wrap: wrap;
 gap: 8px;
 justify-content: center;
 margin-top: 8px;
 }
-​.chip-btn, .prop-btn {
+.chip-btn, .prop-btn {
 background: rgba(255, 255, 255, 0.08);
 color: var(--text-light);
 border: 1px solid var(--card-border);
@@ -560,16 +560,16 @@ border-radius: 999px;
 font-size: 0.8rem;
 cursor: pointer;
 }
-​.chip-btn.active, .prop-btn.active {
+.chip-btn.active, .prop-btn.active {
 border-color: var(--gold);
 background: rgba(255, 209, 102, 0.2);
 }
-​/* 9. Finale */
+/* 9. Finale */
 .final-msg {
 font-size: 1.08rem;
 margin: 10px 0 18px;
 }
-​/* Music Pill */
+/* Music Pill */
 .music-pill {
 position: fixed;
 bottom: 16px;
@@ -584,7 +584,7 @@ font-size: 0.8rem;
 font-weight: 700;
 cursor: pointer;
 }
-​@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) {
 .hbd-animated, .flame { animation: none; }
 .spin-wheel, .reveal-screen { transition: none; }
 }

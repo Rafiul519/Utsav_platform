@@ -5,7 +5,7 @@
 "hi": "बर्थडे वंडरलैंड (इंटरैक्टिव)"
 },
 "category": "birthday",
-"version": "1.0.0",
+"version": "1.0.1",
 "languages": ["en", "hi"],
 "platformApi": 1,
 "fields": [
