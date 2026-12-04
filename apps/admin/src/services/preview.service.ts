@@ -1,4 +1,11 @@
-import { type OrderStatus, type Pointer, randomSlug, randomToken, sha256Hex } from "@utsav/shared";
+import {
+  logLine,
+  type OrderStatus,
+  type Pointer,
+  randomSlug,
+  randomToken,
+  sha256Hex,
+} from "@utsav/shared";
 import type { Deps, Env, Staff } from "../env";
 import { auditStmt, idemStmt, readIdem } from "../lib/audit";
 import { addDays, isoUtc } from "../lib/time";
@@ -111,71 +118,85 @@ export async function createPreview(
     "preview-bar.js": PREVIEW_BAR_JS,
   };
 
-  // Files first (harmless: nothing points at them yet).
-  const base = `snapshots/${snapshotId}`;
   const fileList: Record<string, { key: string; ct: string; bytes: number }> = {};
-  const enc = new TextEncoder();
-  for (const [path, text] of Object.entries(withBar)) {
-    const bytes = enc.encode(text);
-    const ct = path.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8";
-    await env.PUBLISHED.put(`${base}/${path}`, bytes);
-    fileList[path] = { key: `${base}/${path}`, ct, bytes: bytes.length };
-  }
-  for (const id of ids) {
-    const m = byId.get(id) as NonNullable<ReturnType<typeof byId.get>>;
-    for (const [kind, src] of [
-      ["display", m.display_key],
-      ["thumb", m.thumb_key],
-    ] as const) {
-      const obj = await env.PRIVATE.get(src);
-      if (!obj) return fail("conflict", "Photo ki file nahi mili. Photo dobara upload karein.");
-      const buf = new Uint8Array(await obj.arrayBuffer());
-      const path = `m/${id}-${kind}.webp`;
-      await env.PUBLISHED.put(`${base}/${path}`, buf);
-      fileList[path] = { key: `${base}/${path}`, ct: "image/webp", bytes: buf.length };
+  let stage = "start";
+  let put: Awaited<ReturnType<typeof env.PUBLISHED.put>> = null;
+  try {
+    // Files first (harmless: nothing points at them yet).
+    const base = `snapshots/${snapshotId}`;
+    stage = "files: site files to the published bucket";
+    const enc = new TextEncoder();
+    for (const [path, text] of Object.entries(withBar)) {
+      const bytes = enc.encode(text);
+      const ct = path.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8";
+      await env.PUBLISHED.put(`${base}/${path}`, bytes);
+      fileList[path] = { key: `${base}/${path}`, ct, bytes: bytes.length };
     }
+    stage = "files: photos from private to published bucket";
+    for (const id of ids) {
+      const m = byId.get(id) as NonNullable<ReturnType<typeof byId.get>>;
+      for (const [kind, src] of [
+        ["display", m.display_key],
+        ["thumb", m.thumb_key],
+      ] as const) {
+        const obj = await env.PRIVATE.get(src);
+        if (!obj) return fail("conflict", "Photo ki file nahi mili. Photo dobara upload karein.");
+        const buf = new Uint8Array(await obj.arrayBuffer());
+        const path = `m/${id}-${kind}.webp`;
+        await env.PUBLISHED.put(`${base}/${path}`, buf);
+        fileList[path] = { key: `${base}/${path}`, ct: "image/webp", bytes: buf.length };
+      }
+    }
+
+    stage = "old preview links";
+    // Older preview links stop working (only one preview link at a time).
+    const olds = (
+      await db
+        .prepare(
+          "SELECT id, slug FROM site_addresses WHERE order_id = ? AND kind='preview' AND state='active'",
+        )
+        .bind(o.id)
+        .all<{ id: string; slug: string }>()
+    ).results;
+    for (const old of olds) await revokePointer(env.PUBLISHED, old.slug, old.id, nowIso);
+
+    stage = "approval token (intake database)";
+    // Approval token (hash only) in intake_db. An unused token is harmless; the reconciler removes it.
+    await env.INTAKE_DB.batch([
+      env.INTAKE_DB.prepare(
+        "UPDATE approval_tokens SET revoked_at = ? WHERE order_id = ? AND revoked_at IS NULL",
+      ).bind(nowIso, o.id),
+      env.INTAKE_DB.prepare(
+        "INSERT INTO approval_tokens (id, token_hash, order_id, snapshot_id, content_hash, expires_at, created_at) VALUES (?,?,?,?,?,?,?)",
+      ).bind(deps.uuid(), await sha256Hex(rawToken), o.id, snapshotId, hash, expires, nowIso),
+    ]);
+
+    stage = "pointer file (the link itself)";
+    // Pointer written last.
+    const pointer: Pointer = {
+      v: 1,
+      siteAddressId: addressId,
+      state: "preview",
+      snapshotId,
+      templateRef: `${o.tslug}@${o.tversion}`,
+      lang: o.lang,
+      expiresAt: expires,
+      access: { mode: "link", authVersion: 0 },
+      files: fileList,
+      hosts: [],
+      seq: 1,
+      updatedAt: nowIso,
+    };
+    put = await env.PUBLISHED.put(`sites/${slug}/pointer.json`, JSON.stringify(pointer), {
+      onlyIf: { etagDoesNotMatch: "*" },
+    });
+    if (!put) return fail("conflict", "Link ban nahi paya. Dobara try karein.");
+  } catch (err) {
+    // A storage or database call failed. Say which step, so the operator is not left with a bare 500.
+    const reason = err instanceof Error ? err.message.slice(0, 80) : "unknown";
+    logLine("error", "preview_step_failed", { requestId, stage, reason });
+    return fail("conflict", `Preview nahi ban paya. Step: ${stage}. Wajah: ${reason}.`);
   }
-
-  // Older preview links stop working (only one preview link at a time).
-  const olds = (
-    await db
-      .prepare(
-        "SELECT id, slug FROM site_addresses WHERE order_id = ? AND kind='preview' AND state='active'",
-      )
-      .bind(o.id)
-      .all<{ id: string; slug: string }>()
-  ).results;
-  for (const old of olds) await revokePointer(env.PUBLISHED, old.slug, old.id, nowIso);
-
-  // Approval token (hash only) in intake_db. An unused token is harmless; the reconciler removes it.
-  await env.INTAKE_DB.batch([
-    env.INTAKE_DB.prepare(
-      "UPDATE approval_tokens SET revoked_at = ? WHERE order_id = ? AND revoked_at IS NULL",
-    ).bind(nowIso, o.id),
-    env.INTAKE_DB.prepare(
-      "INSERT INTO approval_tokens (id, token_hash, order_id, snapshot_id, content_hash, expires_at, created_at) VALUES (?,?,?,?,?,?,?)",
-    ).bind(deps.uuid(), await sha256Hex(rawToken), o.id, snapshotId, hash, expires, nowIso),
-  ]);
-
-  // Pointer written last.
-  const pointer: Pointer = {
-    v: 1,
-    siteAddressId: addressId,
-    state: "preview",
-    snapshotId,
-    templateRef: `${o.tslug}@${o.tversion}`,
-    lang: o.lang,
-    expiresAt: expires,
-    access: { mode: "link", authVersion: 0 },
-    files: fileList,
-    hosts: [],
-    seq: 1,
-    updatedAt: nowIso,
-  };
-  const put = await env.PUBLISHED.put(`sites/${slug}/pointer.json`, JSON.stringify(pointer), {
-    onlyIf: { etagDoesNotMatch: "*" },
-  });
-  if (!put) return fail("conflict", "Link ban nahi paya. Dobara try karein.");
 
   const out = { slug, snapshotId, version: o.version + 1 };
   const stmts = [
