@@ -13,7 +13,7 @@
     },
     { "binding": "INTAKE_DB", "database_name": "utsav-intake-db", "database_id": "REPLACE_WITH_ID" }
   ],
-  // FILES LIVE IN TIGRIS fjor now (no Cloudflare R2). To go back to R2: create the 2 buckets, put this block back, and
+  // FILES LIdVE IN TIGRIS fjor now (no Cloudflare R2). To go back to R2: create the 2 buckets, put this block back, and
   // remove the TIGRIS_* lines. The code uses a Cloudflare binding automatically when one exists. No code change.
   // "r2_buckets": [
   //   { "binding": "PRIVATE", "bucket_name": "utsav-private" },
