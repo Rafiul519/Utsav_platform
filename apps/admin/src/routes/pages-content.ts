@@ -225,7 +225,7 @@ export async function blogRebuildPost(c: Ctx): Promise<Out> {
   return {
     redirect: ok
       ? `/blog?m=info&e=${encodeURIComponent("Showroom rebuild shuru ho gaya (1-3 minute).")}`
-      : `/blog?m=err&e=${encodeURIComponent("Rebuild shuru nahi hua. GITHUB_REPO aur GITHUB_DISPATCH_TOKEN check karein, ya GitHub Actions mein 'Showroom rebuild' haath se chalayein.")}`,
+      : `/blog?m=err&e=${encodeURIComponent("Rebuild shuru nahi hua. SHOWROOM_BUILD_HOOK_URL (Cloudflare deploy hook) ya GITHUB_REPO + GITHUB_DISPATCH_TOKEN check karein, ya Cloudflare mein Showroom ko Retry build karein.")}`,
   };
 }
 

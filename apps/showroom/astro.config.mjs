@@ -1,6 +1,11 @@
 import { defineConfig } from "astro/config";
+import { loadSiteContent } from "./src/lib/admin-export.ts";
 import { redirectsIntegration } from "./src/integrations/redirects.ts";
 import { templateAssetsIntegration } from "./src/integrations/template-assets.ts";
+
+// Admin price presets reach the pages through this variable (read by src/lib/catalog.ts).
+// One fetch per build: loadSiteContent caches, so the offer/blog/redirects code does not fetch again.
+process.env.UTSAV_ADMIN_PRICES = JSON.stringify((await loadSiteContent()).prices);
 
 // Static HTML only, no React (UI/UX spec section 1). Hindi routing is Phase 7, behind ENABLE_HI_SHOWROOM.
 export default defineConfig({

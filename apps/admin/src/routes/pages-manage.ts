@@ -9,6 +9,7 @@ import {
   syncTemplates,
 } from "../services/catalog.service";
 import { setProblemStatus } from "../services/problems.service";
+import { triggerShowroomRebuild } from "../services/rebuild";
 import { addStaff, setStaffRole, setStaffStatus } from "../services/staff.service";
 import { page, searchBox } from "../views/layout";
 import { type Ctx, flashFrom, maskPhone, num, type Out, result, tok } from "./pages";
@@ -193,64 +194,56 @@ ${await miniForm(c, `/pricing/${r.id}/status`, { status: r.status === "active" ?
 
 export async function pricingNewPost(c: Ctx): Promise<Out> {
   const f = c.form ?? {};
-  return result(
-    c,
-    await createPreset(
-      c.env,
-      c.staff,
-      {
-        label: f.label ?? "",
-        durationDays: num(f.days) ?? 0,
-        priceAmountInr: num(f.price) ?? -1,
-        sortOrder: num(f.sort) ?? -1,
-        templateSlug: f.template ?? "",
-        idempotencyKey: f.idempotency_key ?? "",
-      },
-      c.requestId,
-      c.deps,
-    ),
-    "/pricing",
-    "/pricing",
+  const r = await createPreset(
+    c.env,
+    c.staff,
+    {
+      label: f.label ?? "",
+      durationDays: num(f.days) ?? 0,
+      priceAmountInr: num(f.price) ?? -1,
+      sortOrder: num(f.sort) ?? -1,
+      templateSlug: f.template ?? "",
+      idempotencyKey: f.idempotency_key ?? "",
+    },
+    c.requestId,
+    c.deps,
   );
+  // The showroom shows these prices, so a real change asks for a rebuild (best effort).
+  if (r.ok && !r.replay) await triggerShowroomRebuild(c.env, c.deps);
+  return result(c, r, "/pricing", "/pricing");
 }
 
 export async function pricingEditPost(c: Ctx): Promise<Out> {
   const f = c.form ?? {};
-  return result(
-    c,
-    await editPreset(
-      c.env,
-      c.staff,
-      {
-        id: c.params.id ?? "",
-        label: f.label ?? "",
-        durationDays: num(f.days) ?? 0,
-        priceAmountInr: num(f.price) ?? -1,
-        sortOrder: num(f.sort) ?? -1,
-        idempotencyKey: f.idempotency_key ?? "",
-      },
-      c.requestId,
-      c.deps,
-    ),
-    "/pricing",
-    "/pricing",
+  const r = await editPreset(
+    c.env,
+    c.staff,
+    {
+      id: c.params.id ?? "",
+      label: f.label ?? "",
+      durationDays: num(f.days) ?? 0,
+      priceAmountInr: num(f.price) ?? -1,
+      sortOrder: num(f.sort) ?? -1,
+      idempotencyKey: f.idempotency_key ?? "",
+    },
+    c.requestId,
+    c.deps,
   );
+  if (r.ok && !r.replay) await triggerShowroomRebuild(c.env, c.deps);
+  return result(c, r, "/pricing", "/pricing");
 }
 
 export async function pricingStatusPost(c: Ctx): Promise<Out> {
   const f = c.form ?? {};
-  return result(
-    c,
-    await setPresetStatus(
-      c.env,
-      c.staff,
-      { id: c.params.id ?? "", status: f.status ?? "", idempotencyKey: f.idempotency_key ?? "" },
-      c.requestId,
-      c.deps,
-    ),
-    "/pricing",
-    "/pricing",
+  const r = await setPresetStatus(
+    c.env,
+    c.staff,
+    { id: c.params.id ?? "", status: f.status ?? "", idempotencyKey: f.idempotency_key ?? "" },
+    c.requestId,
+    c.deps,
   );
+  if (r.ok && !r.replay) await triggerShowroomRebuild(c.env, c.deps);
+  return result(c, r, "/pricing", "/pricing");
 }
 
 /* ----------------------------------------------------------------- Problems */

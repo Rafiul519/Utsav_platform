@@ -381,6 +381,11 @@ describe("Site-content export", () => {
 
   it("is empty but valid when there is no content", async () => {
     const s = setup();
-    expect(await buildSiteContent(s.env.CORE_DB)).toEqual({ posts: [], offer: null, redirects: [] });
+    expect(await buildSiteContent(s.env.CORE_DB)).toEqual({
+      posts: [],
+      offer: null,
+      redirects: [],
+      prices: [],
+    });
   });
 });

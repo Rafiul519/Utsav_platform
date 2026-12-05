@@ -30,6 +30,8 @@ export interface SiteContentJson {
     appliesToRef: string | null;
   } | null;
   redirects: Array<{ from: string; to: string; status: number }>;
+  /** Active price presets of each template. The showroom shows these instead of the starter prices in the repo. */
+  prices: Array<{ templateSlug: string; label: string; days: number; price: number }>;
 }
 
 export async function buildSiteContent(db: D1Database): Promise<SiteContentJson> {
@@ -71,6 +73,16 @@ export async function buildSiteContent(db: D1Database): Promise<SiteContentJson>
       .prepare("SELECT from_path, to_path, status_code FROM redirects ORDER BY from_path LIMIT 2000")
       .all<{ from_path: string; to_path: string; status_code: number }>()
   ).results;
+  const prices = (
+    await db
+      .prepare(
+        `SELECT t.slug, pp.label, pp.duration_days, pp.price_amount_inr
+         FROM price_presets pp JOIN templates t ON t.id = pp.template_id
+         WHERE pp.status = 'active' AND t.status = 'active'
+         ORDER BY t.slug, pp.sort_order, pp.duration_days LIMIT 500`,
+      )
+      .all<{ slug: string; label: string; duration_days: number; price_amount_inr: number }>()
+  ).results;
   return {
     posts: posts.map((p) => ({
       id: p.id,
@@ -99,5 +111,11 @@ export async function buildSiteContent(db: D1Database): Promise<SiteContentJson>
         }
       : null,
     redirects: redirects.map((r) => ({ from: r.from_path, to: r.to_path, status: r.status_code })),
+    prices: prices.map((p) => ({
+      templateSlug: p.slug,
+      label: p.label,
+      days: p.duration_days,
+      price: p.price_amount_inr,
+    })),
   };
 }

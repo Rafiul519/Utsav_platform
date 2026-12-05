@@ -56,6 +56,27 @@ function previewUrls(slug: string): string[] {
   return [];
 }
 
+/** Prices typed in the Admin panel (Pricing page). They replace the starter prices of pricing.json for that template. */
+function adminPrices(): Map<string, PriceOption[]> {
+  const out = new Map<string, PriceOption[]>();
+  try {
+    const rows = JSON.parse(process.env.UTSAV_ADMIN_PRICES ?? "[]") as Array<{
+      templateSlug: string;
+      label: string;
+      days: number;
+      price: number;
+    }>;
+    for (const r of rows) {
+      const list = out.get(r.templateSlug) ?? [];
+      list.push({ label: r.label, days: r.days, price: r.price });
+      out.set(r.templateSlug, list);
+    }
+  } catch {
+    // bad value: ignore, pricing.json is used
+  }
+  return out;
+}
+
 let cache: { categories: Category[]; templates: CatalogTemplate[] } | null = null;
 
 export function loadCatalog() {
@@ -68,6 +89,7 @@ export function loadCatalog() {
   const slugs = new Set(categories.map((c) => c.slug));
 
   const templates: CatalogTemplate[] = [];
+  const admin = adminPrices();
   for (const d of dirs(join(ROOT, "templates"))) {
     if (d === "ref-test" && !INCLUDE_REF_TEST) continue; // never shown publicly
     const dir = join(ROOT, "templates", d);
@@ -82,7 +104,11 @@ export function loadCatalog() {
       throw new Error(
         `Template ${d} names category "${manifest.category}" which does not exist or is hidden.`,
       );
-    const pricing = readJson<TemplatePricing>(join(dir, "pricing.json"));
+    const filePricing = readJson<TemplatePricing>(join(dir, "pricing.json"));
+    const fromAdmin = verifiedOptions(admin.get(d) ?? []);
+    const pricing: TemplatePricing = fromAdmin.length
+      ? { ...filePricing, options: fromAdmin }
+      : filePricing;
     const prices = verifiedOptions(pricing.options).map((o) => o.price);
     const fixturesEn = readJson<Record<string, unknown>>(join(dir, "fixtures", "en.json"));
     templates.push({

@@ -7,7 +7,10 @@ import { triggerShowroomRebuild } from "./rebuild";
 
 type Pick2 = Pick<Deps, "now" | "uuid">;
 type Rebuild = Pick<Deps, "fetch" | "notify">;
-type RebuildEnv = Pick<Env, "CORE_DB" | "GITHUB_REPO" | "GITHUB_DISPATCH_TOKEN">;
+type RebuildEnv = Pick<
+  Env,
+  "CORE_DB" | "GITHUB_REPO" | "GITHUB_DISPATCH_TOKEN" | "SHOWROOM_BUILD_HOOK_URL"
+>;
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

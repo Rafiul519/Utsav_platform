@@ -41,6 +41,8 @@ export interface Env extends TigrisEnvVars {
   /** Showroom rebuild trigger: "owner/name" of the GitHub repo, and a secret token that may send repository_dispatch. Both optional: without them the Blog screen says "rebuild by hand". */
   GITHUB_REPO?: string;
   GITHUB_DISPATCH_TOKEN?: string;
+  /** Secret. A Cloudflare "Deploy hook" URL of the showroom (Workers Builds). If set, a showroom rebuild uses it instead of GitHub. */
+  SHOWROOM_BUILD_HOOK_URL?: string;
   /** Offsite backup (Backblaze B2, S3 API). All five are needed for backups to run. */
   B2_ENDPOINT?: string;
   B2_BUCKET?: string;
