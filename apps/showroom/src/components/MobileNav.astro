@@ -1,17 +1,19 @@
 ---
 import { whatsappHref } from "../lib/site";
 
-// Phone bottom bar. Order decided: Home, Occasions, WhatsApp (raised, centre), Templates, More.
-// This matches the file-structure draft and R-82; the UI spec says "WhatsApp apart", so the spec should be updated to match.
+// Phone bottom bar: a glass pill with a floating circle that glides to the active tab.
+// Tabs: Home, Templates, WhatsApp (opens the chat, never "active"), More.
+// The circle and the dip in the glass are moved by one number (--cx), set from data-i. See mobile-nav.ts.
 interface Props {
   active?: "home" | "occasions" | "templates" | "more" | "";
 }
 const { active = "" } = Astro.props;
 const wa = whatsappHref();
-const cur = (k: string) => (active === k ? "on" : "");
+const index = active === "home" ? 0 : active === "occasions" || active === "templates" ? 1 : active === "more" ? 3 : -1;
+const cur = (i: number) => (index === i ? "on" : "");
 const ico = {
   stroke: "currentColor",
-  "stroke-width": "1.7",
+  "stroke-width": "1.8",
   "stroke-linecap": "round",
   "stroke-linejoin": "round",
   fill: "none",
@@ -19,10 +21,53 @@ const ico = {
   viewBox: "0 0 24 24",
 } as const;
 ---
-<nav class="mnav" aria-label="Main">
-  <a href="/" class={cur("home")} aria-current={active === "home" ? "page" : undefined}><span class="pill"><svg {...ico}><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" /></svg></span>Home</a>
-  <a href="/templates/" class={cur("occasions")}><span class="pill"><svg {...ico}><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg></span>Occasions</a>
-  <a href={wa} class="wa" aria-label="Chat on WhatsApp" {...(wa.startsWith("https://") ? { target: "_blank", rel: "noopener noreferrer" } : {})}><span class="pill"><svg {...ico}><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.9A8 8 0 1 1 21 12z" /></svg></span>WhatsApp</a>
-  <a href="/templates/" class={cur("templates")}><span class="pill"><svg {...ico}><path d="M4 5h16v14H4zM4 10h16M10 10v9" /></svg></span>Templates</a>
-  <a href="/more/" class={cur("more")}><span class="pill"><svg {...ico}><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></svg></span>More</a>
+<nav class="mnav" aria-label="Main" data-i={index}>
+  <div class="mn-glass" aria-hidden="true"></div>
+  <span class="mn-rim" aria-hidden="true"></span>
+  <span class="mn-orb" aria-hidden="true"></span>
+  <a href="/" class={cur(0)} aria-current={index === 0 ? "page" : undefined}><svg class="mn-ic" {...ico}><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" /></svg><i class="mn-dot"></i><span class="sr">Home</span></a>
+  <a href="/templates/" class={cur(1)} aria-current={index === 1 ? "page" : undefined}><svg class="mn-ic" {...ico}><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg><i class="mn-dot"></i><span class="sr">Templates</span></a>
+  <a href={wa} aria-label="Chat on WhatsApp" {...(wa.startsWith("https://") ? { target: "_blank", rel: "noopener noreferrer" } : {})}><svg class="mn-ic" {...ico}><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.9A8 8 0 1 1 21 12z" /></svg><i class="mn-dot"></i><span class="sr">WhatsApp</span></a>
+  <a href="/more/" class={cur(3)} aria-current={index === 3 ? "page" : undefined}><svg class="mn-ic" {...ico}><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></svg><i class="mn-dot"></i><span class="sr">More</span></a>
 </nav>
+<script>
+  // The next page starts the glide from the tab you just left (sessionStorage remembers it), so the
+  // circle and the dip move across page loads. No outside requests, no inline script.
+  const nav = document.querySelector<HTMLElement>(".mnav");
+  if (nav) {
+    const tabs = Array.from(nav.querySelectorAll<HTMLAnchorElement>("a"));
+    const now = Number(nav.dataset.i ?? "-1");
+    const KEY = "utsav-mnav-prev";
+    let prev = -1;
+    try {
+      prev = Number(sessionStorage.getItem(KEY) ?? "-1");
+      sessionStorage.setItem(KEY, String(now));
+    } catch {
+      prev = -1;
+    }
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const show = (i: number) => {
+      nav.dataset.i = String(i);
+      tabs.forEach((a, k) => a.classList.toggle("on", k === i));
+    };
+    if (!calm && prev !== now && prev >= 0 && prev <= 3 && prev !== 2) {
+      nav.classList.add("still");
+      show(prev);
+      void nav.offsetWidth;
+      nav.classList.remove("still");
+      requestAnimationFrame(() => show(now));
+    }
+    // Tapping a tab moves the circle at once (a split second before the page changes).
+    tabs.forEach((a, k) => {
+      if (k === 2) return;
+      a.addEventListener("click", () => {
+        if (!calm) show(k);
+        try {
+          sessionStorage.setItem(KEY, String(k));
+        } catch {
+          /* private mode: no glide on the next page, nothing else breaks */
+        }
+      });
+    });
+  }
+</script>
