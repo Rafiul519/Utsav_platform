@@ -1,9 +1,12 @@
 {
   "slug": "baby",
-  "name": { "en": "Baby welcome", "hi": "शिशु स्वागत" },
+  "name": {
+    "en": "Baby welcome",
+    "hi": "शिशु स्वागत"
+  },
   "intro": {
-    "en": "[CATEGORY INTRO TO BE WRITTEN BY OWNER] Welcome-baby and naming ceremony websites.",
-    "hi": "[श्रेणी परिचय मालिक द्वारा लिखा जाएगा]"
+    "en": "Welcome-baby and naming ceremony websites to share the news, the photos and the function details with family.",
+    "hi": "शिशु स्वागत और नामकरण की वेबसाइट: खबर, फोटो और समारोह की जानकारी पूरे परिवार तक एक लिंक में।"
   },
   "sortOrder": 3,
   "coverImage": "cover.webp",

@@ -27,6 +27,15 @@ export const PLACEHOLDER = {
   reference: "[REFERENCE]",
 };
 
+/** The price line for a card or page. No real price yet = a friendly line, never a bracket placeholder. */
+export function priceLine(startingPrice: number | null, lang: "en" | "hi" = "en"): string {
+  if (startingPrice) {
+    const amount = `₹${startingPrice.toLocaleString("en-IN")}`;
+    return lang === "hi" ? `शुरुआती कीमत ${amount}` : `Starting from ${amount}`;
+  }
+  return lang === "hi" ? "खास कीमत: हमसे पूछें" : "Special price: ask us";
+}
+
 /** A WhatsApp link with a prefilled line that includes the template reference (R-07). Falls back to /contact/ until the number exists. */
 export function whatsappHref(text = "Hello, I would like to build a celebration page."): string {
   if (!SITE.whatsappDigits) return "/contact/";

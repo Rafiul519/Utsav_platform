@@ -22,7 +22,7 @@ const title = `${category.name.en} website templates | Utsav`;
       <p class="lead mt1">{category.intro.en}</p>
       {list.length > 0 ? (
         <div class="grid4 mt2">
-          {list.map((t, i) => <TemplateCard name={t.manifest.name.en} category={category.name.en} href={`${path}${t.slug}/`} tone={t.tone} stagger={(i % 2) as 0 | 1} startingPrice={t.startingPrice} />)}
+          {list.map((t, i) => <TemplateCard name={t.manifest.name.en} category={category.name.en} href={`${path}${t.slug}/`} tone={t.tone} stagger={(i % 2) as 0 | 1} startingPrice={t.startingPrice} names={t.demoName} images={t.previews} />)}
         </div>
       ) : (
         <div class="empty mt2"><p>No {category.name.en.toLowerCase()} templates yet.</p><p class="mt1"><a class="link" href="/templates/">See all templates</a></p></div>

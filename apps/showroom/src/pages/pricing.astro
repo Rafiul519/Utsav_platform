@@ -1,10 +1,19 @@
 ---
 import LegalLayout from "../layouts/LegalLayout.astro";
-import { PLACEHOLDER } from "../lib/site";
+import { loadCatalog, verifiedOptions } from "../lib/catalog";
 
-void PLACEHOLDER;
+const rows = loadCatalog().templates.map((t) => ({ name: t.manifest.name.en, options: verifiedOptions(t.pricing.options) }));
 ---
 <LegalLayout title="Price guide | Utsav" heading="Price guide" description="A guide to what a celebration page costs. The final price and number of days are agreed with you before we start." path="/pricing/">
-<p>Starting from ₹{PLACEHOLDER.price}. These are guide packages only. The price and the number of days for your page are agreed with you before we start.</p>
-<p class="small mt1">[PRICE 1-3], [DURATION 1-3] to be supplied by the owner (open decision O-15).</p>
+<p>These are guide packages only. The price and the number of days for your page are agreed with you before we start.</p>
+<ul class="prose mt1">
+  {rows.map((r) => (
+    <li>
+      <b>{r.name}</b>:{" "}
+      {r.options.length > 0
+        ? r.options.map((o) => `${o.label}, ${o.days} days, ₹${o.price.toLocaleString("en-IN")}`).join("; ")
+        : "special price, ask us on WhatsApp"}
+    </li>
+  ))}
+</ul>
 </LegalLayout>

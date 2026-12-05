@@ -8,7 +8,7 @@ import Header from "../components/Header.astro";
 import MobileHeader from "../components/MobileHeader.astro";
 import MobileNav from "../components/MobileNav.astro";
 import OfferBanner from "../components/OfferBanner.astro";
-import type { ExportOffer } from "../lib/admin-export";
+import { type ExportOffer, loadSiteContent, offerAppliesTo } from "../lib/admin-export";
 import { type JsonLd, ldString } from "../lib/seo";
 import { abs, SITE } from "../lib/site";
 
@@ -35,8 +35,11 @@ const {
   lang = "en",
   hiPath,
   nav = "",
-  offer = null,
+  offer: offerProp,
 } = Astro.props;
+// Every page shows the offer banner, not only the ones that pass it in.
+const offerAll = offerProp !== undefined ? offerProp : (await loadSiteContent()).offer;
+const offer = offerAppliesTo(offerAll, path) ? offerAll : null;
 
 // SEO rules are build requirements: one unique <title> of 60 characters or fewer, one description of 160 or fewer.
 if (title.length > 60)

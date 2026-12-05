@@ -18,7 +18,7 @@ const { offer } = await loadSiteContent();
       </p>
       {templates.length > 0 ? (
         <div class="grid4 mt2" id="template-list">
-          {templates.map((t, i) => <TemplateCard name={t.manifest.name.en} category={categoryName(t.category)} href={`/templates/${t.category}/${t.slug}/`} tone={t.tone} stagger={(i % 2) as 0 | 1} startingPrice={t.startingPrice} />)}
+          {templates.map((t, i) => <TemplateCard name={t.manifest.name.en} category={categoryName(t.category)} href={`/templates/${t.category}/${t.slug}/`} tone={t.tone} stagger={(i % 2) as 0 | 1} startingPrice={t.startingPrice} names={t.demoName} images={t.previews} />)}
         </div>
       ) : (
         <div class="empty mt2"><p>No templates to show yet.</p><p class="mt1"><a class="link" href="/enquiry/">Tell us what you need</a></p></div>

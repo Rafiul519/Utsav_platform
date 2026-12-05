@@ -3,7 +3,7 @@ import WhatsAppButton from "../../../components/WhatsAppButton.astro";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import { categoryName, loadCatalog, verifiedOptions } from "../../../lib/catalog";
 import { breadcrumbs, productWithOffer } from "../../../lib/seo";
-import { PLACEHOLDER } from "../../../lib/site";
+import { priceLine } from "../../../lib/site";
 
 export function getStaticPaths() {
   return loadCatalog().templates.map((t) => ({
@@ -55,7 +55,7 @@ if (product) ldBlocks.push(product); // price schema only for a verified guide p
           <ul class="prose">{options.map((o) => <li>{o.label}: {o.days} days, ₹{o.price.toLocaleString("en-IN")}</li>)}</ul>
         </>
       ) : (
-        <p class="lead">Starting from ₹{PLACEHOLDER.price}</p>
+        <p class="lead">{priceLine(null)}</p>
       )}
       <p class="small mt1">These prices are a guide. The price and number of days for your page are agreed with you before we start.</p>
       <p class="mt2"><WhatsAppButton reference={t.slug.toUpperCase()} /></p>

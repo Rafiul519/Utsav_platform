@@ -62,7 +62,7 @@ const faq = [
       <h2>Popular templates</h2>
       {popular.length > 0 ? (
         <div class="grid4 mt2">
-          {popular.map((t, i) => <TemplateCard name={t.manifest.name.en} category={categoryName(t.category)} href={`/templates/${t.category}/${t.slug}/`} tone={t.tone} stagger={(i % 2) as 0 | 1} startingPrice={t.startingPrice} />)}
+          {popular.map((t, i) => <TemplateCard name={t.manifest.name.en} category={categoryName(t.category)} href={`/templates/${t.category}/${t.slug}/`} tone={t.tone} stagger={(i % 2) as 0 | 1} startingPrice={t.startingPrice} names={t.demoName} images={t.previews} />)}
         </div>
       ) : (
         <p class="empty mt2">Templates are coming soon. <a class="link" href="/enquiry/">Tell us what you need</a>.</p>

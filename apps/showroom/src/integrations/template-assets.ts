@@ -19,6 +19,10 @@ export function templateAssetsIntegration(): AstroIntegration {
           mkdirSync(target, { recursive: true });
           for (const f of ["template.css", "template.js"])
             cpSync(join(root, "templates", t.slug, f), join(target, f));
+          // Your own card pictures/GIFs (templates/<slug>/previews/) go to /previews/<slug>/.
+          const own = join(root, "templates", t.slug, "previews");
+          if (existsSync(own))
+            cpSync(own, join(fileURLToPath(dir), "previews", t.slug), { recursive: true });
           const assets = join(root, "templates", t.slug, "assets");
           if (existsSync(assets)) cpSync(assets, join(target, "assets"), { recursive: true });
         }

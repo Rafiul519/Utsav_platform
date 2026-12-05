@@ -27,6 +27,10 @@ export interface CatalogTemplate {
   category: string;
   fixtures: { en: Record<string, unknown>; hi: Record<string, unknown> };
   tone: string;
+  /** Pictures for the card slideshow, in order (max 4). Your own files in templates/<slug>/previews/ win; else the made ones. */
+  previews: string[];
+  /** Name shown on the fallback mini phone, taken from the demo data (fixtures/en.json title). */
+  demoName: string;
   /** Lowest GUIDE price that is real (not a bracketed placeholder, above 0). null = none verified yet. */
   startingPrice: number | null;
 }
@@ -37,6 +41,19 @@ export function verifiedOptions(options: PriceOption[]): PriceOption[] {
   return options.filter(
     (o) => !o.label.trim().startsWith("[") && Number.isInteger(o.price) && o.price > 0,
   );
+}
+
+const IMG = /\.(jpe?g|png|webp|gif)$/i;
+/** Own pictures/GIFs in templates/<slug>/previews/ win over the made ones in apps/showroom/public/previews/<slug>/. */
+function previewUrls(slug: string): string[] {
+  for (const dir of [
+    join(ROOT, "templates", slug, "previews"),
+    join(ROOT, "apps", "showroom", "public", "previews", slug),
+  ]) {
+    const files = existsSync(dir) ? readdirSync(dir).filter((f) => IMG.test(f)).sort() : [];
+    if (files.length) return files.slice(0, 4).map((f) => `/previews/${slug}/${f}`);
+  }
+  return [];
 }
 
 let cache: { categories: Category[]; templates: CatalogTemplate[] } | null = null;
@@ -67,16 +84,19 @@ export function loadCatalog() {
       );
     const pricing = readJson<TemplatePricing>(join(dir, "pricing.json"));
     const prices = verifiedOptions(pricing.options).map((o) => o.price);
+    const fixturesEn = readJson<Record<string, unknown>>(join(dir, "fixtures", "en.json"));
     templates.push({
       slug: manifest.slug,
       manifest,
       pricing,
       category: manifest.category,
       fixtures: {
-        en: readJson(join(dir, "fixtures", "en.json")),
+        en: fixturesEn,
         hi: readJson(join(dir, "fixtures", "hi.json")),
       },
       tone: TONES[templates.length % TONES.length] ?? "rose",
+      previews: previewUrls(manifest.slug),
+      demoName: String((fixturesEn as Record<string, unknown>).title ?? manifest.name.en),
       startingPrice: prices.length ? Math.min(...prices) : null,
     });
   }

@@ -52,6 +52,14 @@ export async function loadSiteContent(): Promise<SiteContent> {
   return (cache = { posts: j.posts ?? [], offer: j.offer ?? null, redirects: j.redirects ?? [] });
 }
 
+/** An offer for "all" shows everywhere; one for a category or one template shows on that part of the site (and the home page). */
+export function offerAppliesTo(offer: ExportOffer | null, path: string): boolean {
+  if (!offer) return false;
+  if (offer.appliesToKind === "all" || !offer.appliesToRef) return true;
+  if (path === "/") return true;
+  return path.startsWith("/templates/") && path.split("/").includes(offer.appliesToRef);
+}
+
 /** An offer whose date has passed is not built into the page at all. The page also hides it by script after the date. */
 export function activeOffer(offer: ExportOffer | null, now = new Date()): ExportOffer | null {
   if (!offer) return null;

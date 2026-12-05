@@ -1,9 +1,12 @@
 {
   "slug": "anniversary",
-  "name": { "en": "Anniversary", "hi": "वर्षगाँठ" },
+  "name": {
+    "en": "Anniversary",
+    "hi": "वर्षगाँठ"
+  },
   "intro": {
-    "en": "[CATEGORY INTRO TO BE WRITTEN BY OWNER] Anniversary websites to share your story and photos.",
-    "hi": "[श्रेणी परिचय मालिक द्वारा लिखा जाएगा]"
+    "en": "Anniversary websites to share your story and photos with the people who matter to you.",
+    "hi": "वर्षगाँठ की वेबसाइट: अपनी कहानी और फोटो अपनों के साथ एक लिंक में बाँटिए।"
   },
   "sortOrder": 2,
   "coverImage": "cover.webp",

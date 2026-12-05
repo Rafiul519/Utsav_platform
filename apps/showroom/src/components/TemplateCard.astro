@@ -1,5 +1,5 @@
 ---
-import { PLACEHOLDER } from "../lib/site";
+import { priceLine } from "../lib/site";
 
 interface Props {
   name: string;
@@ -11,39 +11,49 @@ interface Props {
   stagger?: 0 | 1;
   startingPrice?: number | null;
   lang?: "en" | "hi";
+  images?: string[]; // slideshow pictures of the demo (1 to 4)
 }
 const {
   name,
   category,
   href,
-  names = "Aarav & Meera",
+  names = "",
   tone = "rose",
   badge = "",
   stagger = 0,
   startingPrice = null,
   lang = "en",
+  images = [],
 } = Astro.props;
-const initials = names
+const shown = names || name;
+const initials = shown
   .split("&")
   .map((x) => x.trim().charAt(0))
   .join(" & ");
-const from = lang === "hi" ? "शुरुआती कीमत" : "Starting from";
-const price = startingPrice ? `₹${startingPrice.toLocaleString("en-IN")}` : `₹${PLACEHOLDER.price}`;
+const line = priceLine(startingPrice, lang);
 ---
 <a class={`tc lift tone-${tone} ${stagger ? "s1" : ""}`} href={href} lang={lang}>
   <div class="tc-stage">
     {badge && <span class={`tc-badge ${badge === "Offer" ? "offer-b" : ""}`}>{badge}</span>}
-    <div class="tc-phone" aria-hidden="true">
+    <div class:list={["tc-phone", images.length > 0 && "has-img"]} aria-hidden="true">
+      {images.length > 0 ? (
+        <div class="tc-screen">
+          <div class={`tc-track n${images.length}`}>
+            {images.map((src) => <img class="tc-shot" src={src} alt="" width="390" height="700" loading="lazy" decoding="async" />)}
+          </div>
+        </div>
+      ) : (
       <div class="tc-screen">
-        <div class="tc-scr"><div class="tc-cover"><div class="tc-ini">{initials}</div></div><div class="tc-names">{names}</div><div class="tc-bar"></div></div>
+        <div class="tc-scr"><div class="tc-cover"><div class="tc-ini">{initials}</div></div><div class="tc-names">{shown}</div><div class="tc-bar"></div></div>
         <div class="tc-scr"><div class="tc-pad"><div>Events</div><div class="tc-blk"></div><div class="tc-blk"></div><div class="tc-blk"></div></div></div>
         <div class="tc-scr"><div class="tc-pad"><div>Gallery</div><div class="tc-blk"></div><div class="tc-blk"></div></div></div>
       </div>
+      )}
     </div>
   </div>
   <div class="tc-body">
     <div class="tc-cat">{category}</div>
     <div class="tc-name">{name}</div>
-    <div class="tc-price">{from} {price}</div>
+    <div class="tc-price">{line}</div>
   </div>
 </a>

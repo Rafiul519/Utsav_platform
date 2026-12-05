@@ -208,6 +208,8 @@ npx serve preview     # phir browser mein /en.html aur /hi.html kholo
 3. Ek line: kitne photos best lagte hain, kaun se fields zaroori hain
 4. `check-template.mjs` ka output jisme `ALL CHECKS PASSED` ho
 
+5. (Optional) Showroom card ke liye `templates/<slug>/previews/` folder mein 2-4 images ya GIF (jpg/png/webp/gif, mobile shape 390x700 best). Card mein yeh apne aap left-swipe slideshow ki tarah dikhengi. Folder na ho to platform demo se khud screenshots banata hai.
+
 Platform owner/dev yeh karega (aapka kaam nahi):
 - folder ko repo mein `templates/<slug>/` mein rakhna
 - `npm run registry` (yeh `registry.generated.ts` aur `apps/delivery/public` banata hai)
