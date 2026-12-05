@@ -10,7 +10,7 @@ import {
 } from "../services/catalog.service";
 import { setProblemStatus } from "../services/problems.service";
 import { addStaff, setStaffRole, setStaffStatus } from "../services/staff.service";
-import { page } from "../views/layout";
+import { page, searchBox } from "../views/layout";
 import { type Ctx, flashFrom, maskPhone, num, type Out, result, tok } from "./pages";
 
 const e = escapeHtml;
@@ -67,14 +67,29 @@ export async function customersList(c: Ctx): Promise<Out> {
         n: number;
       }>()
   ).results;
-  const body = `<h2>Customers</h2>
-<form method="get" action="/customers" class="row"><input name="q" value="${a(q)}" placeholder="${byPhone ? "naam ya phone" : "naam"}" maxlength="40"><button>Dhundo</button></form>
-<table><tr><th>Naam</th><th>Phone</th><th>Orders</th><th>Joined</th></tr>${rows
-    .map(
-      (r) =>
-        `<tr><td><a href="/customers/${a(r.id)}">${e(r.name || "-")}</a>${r.erased_at ? ' <span class="badge">erased</span>' : ""}</td><td>${e(r.phone_e164 ? maskPhone(r.phone_e164, c.staff.role) : "-")}</td><td>${r.n}</td><td>${e(formatIst(r.created_at))}</td></tr>`,
-    )
-    .join("")}</table>${rows.length === 100 ? "<p>Pehle 100 dikh rahe hain. Search se chhota karein.</p>" : ""}`;
+  let list = "";
+  for (const r of rows) {
+    const erased = r.erased_at ? ' <span class="badge">erased</span>' : "";
+    const phone = r.phone_e164 ? maskPhone(r.phone_e164, c.staff.role) : "-";
+    const word = r.n === 1 ? "order" : "orders";
+    list += `<a class="lrow" href="/customers/${a(r.id)}"><span class="lref c-a">${e(r.name || "-")}${erased}</span><span class="lcust c-c"><span class="nm">${e(phone)}</span></span><span class="lcount c-b">${r.n} ${word}</span><span class="lupd c-d">${e(formatIst(r.created_at))}</span><span class="chev c-x" aria-hidden="true">&rsaquo;</span></a>`;
+  }
+  const head = `<div class="lhead" aria-hidden="true"><span>Name</span><span>Phone</span><span>Orders</span><span>Joined</span><span></span></div>`;
+  let box = `<div class="lempty">No customers found.</div>`;
+  if (list) box = `${head}${list}`;
+  let note = "";
+  if (rows.length === 100) {
+    note = `<p class="lnote">Showing the latest 100. Use search to narrow down.</p>`;
+  }
+  const searchHtml = searchBox({
+    action: "/customers",
+    q,
+    placeholder: byPhone ? "Name or phone" : "Name",
+    clearHref: "/customers",
+  });
+  const body = `<div class="list-head"><h2>Customers</h2></div>
+<div class="toolbar">${searchHtml}</div>
+<div class="listbox cols-cust">${box}</div>${note}`;
   return { html: page({ title: "Customers", staff: c.staff, path: "/customers", body }) };
 }
 
