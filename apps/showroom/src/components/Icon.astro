@@ -1,0 +1,18 @@
+---
+// Outline icons in the Lucide style. 24x24 grid, 1.5 stroke, rounded caps. Size comes from CSS (.fp-ic).
+interface Props {
+  name: "home" | "grid" | "folder" | "chat" | "dots" | "chevron" | "search" | "spark" | "close";
+}
+const { name } = Astro.props;
+---
+<svg class="fp-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  {name === "home" && (<><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></>)}
+  {name === "grid" && (<><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /></>)}
+  {name === "folder" && (<><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" /><path d="M8 10v4" /><path d="M12 10v2" /><path d="M16 10v6" /></>)}
+  {name === "chat" && <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />}
+  {name === "dots" && (<><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></>)}
+  {name === "chevron" && <path d="m6 9 6 6 6-6" />}
+  {name === "search" && (<><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></>)}
+  {name === "spark" && (<><circle cx="9" cy="12" r="6" /><circle cx="15" cy="12" r="6" /></>)}
+  {name === "close" && (<><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>)}
+</svg>

@@ -1,0 +1,180 @@
+---
+import { SITE, whatsappHref } from "../lib/site";
+import { loadCatalog } from "../lib/catalog";
+import Icon from "./Icon.astro";
+
+// One navigation for the whole site.
+//   Desktop: a floating glass pill at the top (brand, 5 links, search).
+//   Phone:   a floating glass dock at the bottom; Category and More open a bottom sheet.
+interface Props {
+  active?: "home" | "occasions" | "templates" | "more" | "";
+}
+const { active = "" } = Astro.props;
+const { categories, templates } = loadCatalog();
+const wa = whatsappHref();
+const waAttrs = wa.startsWith("https://") ? { target: "_blank", rel: "noopener noreferrer" } : {};
+const more = [
+  { href: "/blog/", label: "Blog" },
+  { href: "/how-it-works/", label: "How it works" },
+  { href: "/faq/", label: "FAQ" },
+  { href: "/about/", label: "About" },
+  { href: "/pricing/", label: "Price guide" },
+  { href: "/contact/", label: "Contact" },
+];
+const cur = (k: string) => (active === k ? "on" : "");
+const page = (k: string) => (active === k ? "page" : undefined);
+---
+<div class="hdr-desktop fp-wrap">
+  <div class="top-note">Preview first. Pay only after you approve.</div>
+  <div class="fp-stick">
+    <header class="fp-top">
+      <a class="fp-brand" href="/" aria-label="Utsav home"><Icon name="spark" /><span>Utsav</span></a>
+      <nav class="fp-links" aria-label="Main">
+        <a class={`fp-link ${cur("home")}`} href="/" aria-current={page("home")}><Icon name="home" /><span>Home</span></a>
+        <a class={`fp-link ${cur("templates")}`} href="/templates/" aria-current={page("templates")}><Icon name="grid" /><span>Templates</span></a>
+        <div class="fp-dd" data-dd>
+          <button class={`fp-link ${cur("occasions")}`} type="button" aria-expanded="false" aria-haspopup="true"><Icon name="folder" /><span>Category</span><Icon name="chevron" /></button>
+          <div class="fp-panel"><div class="fp-panel-in">
+            {categories.map((c) => <a href={`/templates/${c.slug}/`}>{c.name.en}</a>)}
+            <a class="fp-all" href="/templates/">All templates</a>
+          </div></div>
+        </div>
+        <a class="fp-link fp-wa" href={wa} {...waAttrs}><Icon name="chat" /><span>WhatsApp</span></a>
+        <div class="fp-dd" data-dd>
+          <button class={`fp-link ${cur("more")}`} type="button" aria-expanded="false" aria-haspopup="true"><Icon name="dots" /><span>More</span></button>
+          <div class="fp-panel fp-panel-r"><div class="fp-panel-in">
+            <a class="fp-cta" href="/enquiry/">Build this with us</a>
+            {more.map((m) => <a href={m.href}>{m.label}</a>)}
+            {SITE.enableHi && <a href="/hi/" lang="hi">हिन्दी</a>}
+          </div></div>
+        </div>
+      </nav>
+      <button class="fp-search-btn" type="button" data-search aria-label="Search"><Icon name="search" /><kbd data-kbd>⌘K</kbd></button>
+    </header>
+  </div>
+</div>
+
+<nav class="fp-dock" aria-label="Main">
+  <a class={cur("home")} href="/" aria-current={page("home")}><Icon name="home" /><span>Home</span></a>
+  <a class={cur("templates")} href="/templates/" aria-current={page("templates")}><Icon name="grid" /><span>Templates</span></a>
+  <button class={cur("occasions")} type="button" data-sheet="sheet-category" aria-haspopup="dialog"><Icon name="folder" /><span>Category</span></button>
+  <a class="fp-wa" href={wa} {...waAttrs}><Icon name="chat" /><span>WhatsApp</span></a>
+  <button class={cur("more")} type="button" data-sheet="sheet-more" aria-haspopup="dialog"><Icon name="dots" /><span>More</span></button>
+</nav>
+
+<div class="fp-scrim" data-scrim></div>
+<div class="fp-sheet" id="sheet-category" role="dialog" aria-modal="true" aria-label="Category">
+  <div class="fp-grab" aria-hidden="true"></div>
+  <p class="fp-sheet-h">Category</p>
+  {categories.map((c) => <a href={`/templates/${c.slug}/`}>{c.name.en}</a>)}
+  <a href="/templates/">All templates</a>
+</div>
+<div class="fp-sheet" id="sheet-more" role="dialog" aria-modal="true" aria-label="More">
+  <div class="fp-grab" aria-hidden="true"></div>
+  <p class="fp-sheet-h">More</p>
+  <a class="fp-cta" href="/enquiry/">Build this with us</a>
+  {more.map((m) => <a href={m.href}>{m.label}</a>)}
+  {SITE.enableHi && <a href="/hi/" lang="hi">हिन्दी</a>}
+</div>
+
+<dialog class="fp-find" id="fp-find" aria-label="Search">
+  <div class="fp-find-box">
+    <label class="fp-find-in"><Icon name="search" /><input type="search" placeholder="Search templates and pages" autocomplete="off" data-find-input /></label>
+    <ul class="fp-find-list">
+      {templates.map((t) => <li><a href={`/templates/${t.category}/${t.slug}/`}>{t.manifest.name.en}<small>Template</small></a></li>)}
+      {categories.map((c) => <li><a href={`/templates/${c.slug}/`}>{c.name.en}<small>Category</small></a></li>)}
+      {more.map((m) => <li><a href={m.href}>{m.label}<small>Page</small></a></li>)}
+      <li><a href="/enquiry/">Build this with us<small>Enquiry</small></a></li>
+    </ul>
+    <p class="fp-find-none" hidden>Nothing found. Try another word.</p>
+  </div>
+</dialog>
+
+<script>
+  const closeAll = { dd: (_except?: HTMLElement) => {}, sheet: () => {} };
+
+  // Desktop dropdowns: hover opens them (CSS); a click or Enter also toggles, for touch and keyboard.
+  const dds = Array.from(document.querySelectorAll<HTMLElement>("[data-dd]"));
+  closeAll.dd = (except) => {
+    for (const d of dds) {
+      if (d === except) continue;
+      d.classList.remove("open");
+      d.querySelector("button")?.setAttribute("aria-expanded", "false");
+    }
+  };
+  for (const d of dds) {
+    const b = d.querySelector("button");
+    b?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = !d.classList.contains("open");
+      closeAll.dd(d);
+      d.classList.toggle("open", open);
+      b.setAttribute("aria-expanded", String(open));
+    });
+  }
+  document.addEventListener("click", () => closeAll.dd());
+
+  // Phone bottom sheets.
+  const scrim = document.querySelector<HTMLElement>("[data-scrim]");
+  const sheets = Array.from(document.querySelectorAll<HTMLElement>(".fp-sheet"));
+  closeAll.sheet = () => {
+    for (const s of sheets) s.classList.remove("open");
+    scrim?.classList.remove("open");
+  };
+  for (const b of Array.from(document.querySelectorAll<HTMLElement>("[data-sheet]"))) {
+    b.addEventListener("click", () => {
+      const s = document.getElementById(b.dataset.sheet ?? "");
+      if (!s) return;
+      const open = !s.classList.contains("open");
+      closeAll.sheet();
+      if (open) {
+        s.classList.add("open");
+        scrim?.classList.add("open");
+      }
+    });
+  }
+  scrim?.addEventListener("click", closeAll.sheet);
+  for (const a of Array.from(document.querySelectorAll<HTMLElement>(".fp-sheet a"))) a.addEventListener("click", closeAll.sheet);
+
+  // Search.
+  const dlg = document.getElementById("fp-find") as HTMLDialogElement | null;
+  const input = document.querySelector<HTMLInputElement>("[data-find-input]");
+  const rows = Array.from(document.querySelectorAll<HTMLElement>(".fp-find-list li"));
+  const none = document.querySelector<HTMLElement>(".fp-find-none");
+  const openFind = () => {
+    if (!dlg || dlg.open) return;
+    dlg.showModal();
+    if (input) {
+      input.value = "";
+      input.dispatchEvent(new Event("input"));
+      input.focus();
+    }
+  };
+  for (const b of Array.from(document.querySelectorAll<HTMLElement>("[data-search]"))) b.addEventListener("click", openFind);
+  input?.addEventListener("input", () => {
+    const q = input.value.trim().toLowerCase();
+    let shown = 0;
+    for (const r of rows) {
+      const hit = !q || (r.textContent ?? "").toLowerCase().includes(q);
+      r.hidden = !hit;
+      if (hit) shown++;
+    }
+    if (none) none.hidden = shown > 0;
+  });
+  dlg?.addEventListener("click", (e) => {
+    if (e.target === dlg) dlg.close();
+  });
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      openFind();
+    } else if (e.key === "Escape") {
+      closeAll.dd();
+      closeAll.sheet();
+    }
+  });
+  if (!/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) {
+    const k = document.querySelector("[data-kbd]");
+    if (k) k.textContent = "Ctrl K";
+  }
+</script>
