@@ -1238,7 +1238,8 @@ export async function healthPage(c: Ctx): Promise<Out> {
     await db
       .prepare(
         `SELECT j.job, j.status, j.started_at, j.finished_at, j.summary FROM job_runs j
-         WHERE j.started_at = (SELECT MAX(started_at) FROM job_runs WHERE job = j.job) ORDER BY j.job`,
+         JOIN (SELECT job, MAX(started_at) AS m FROM job_runs GROUP BY job) x ON x.job = j.job AND x.m = j.started_at
+         ORDER BY j.job`,
       )
       .all<{
         job: string;
