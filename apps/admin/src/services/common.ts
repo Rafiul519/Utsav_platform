@@ -36,6 +36,7 @@ export async function guardedChange<T extends Record<string, string | number | b
   const prev = await readIdem<T>(db, opts.scope, opts.key);
   if (prev) return { ok: true, value: prev, replay: true };
   const before = opts.before ?? [];
+  let dbError = "";
   const res = (await db
     .batch([
       ...before,
@@ -43,8 +44,16 @@ export async function guardedChange<T extends Record<string, string | number | b
       auditStmt(db, opts.audit),
       idemStmt(db, opts.scope, opts.key, opts.value, opts.now),
     ])
-    .catch(() => null)) as Array<{ meta?: { changes?: number } }> | null;
-  if (!res || !res[before.length]?.meta?.changes) return fail("conflict", opts.conflictMessage);
+    .catch((e: unknown) => {
+      dbError = e instanceof Error ? e.message : String(e);
+      return null;
+    })) as Array<{ meta?: { changes?: number } }> | null;
+  if (!res || !res[before.length]?.meta?.changes) {
+    // Staff-only screen: say what the database really complained about (table and column names, no row data),
+    // because "already exists" was shown for EVERY failure, which hid the real cause.
+    const why = dbError.replace(/^D1_ERROR:\s*/, "").slice(0, 140);
+    return fail("conflict", why ? `${opts.conflictMessage} (Database: ${why})` : opts.conflictMessage);
+  }
   return { ok: true, value: opts.value };
 }
 
