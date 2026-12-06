@@ -1,0 +1,317 @@
+/* Homepage only. Every class starts with hm- so no other page is touched. Plain CSS classes only (the CSP forbids inline styles). */
+
+/* Top of the page: words on the left, a phone showing a real template on the right */
+.hm-hero {
+  padding: 48px 0 56px;
+}
+.hm-hero-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+}
+.hm-copy .lead {
+  max-width: 460px;
+  font-size: 17px;
+}
+.hm-actions {
+  margin-top: 24px;
+}
+.hm-fine {
+  margin-top: 16px;
+}
+.hm-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.hm-stage::before {
+  content: "";
+  position: absolute;
+  top: 218px;
+  left: 50%;
+  width: 340px;
+  height: 340px;
+  margin: -170px 0 0 -170px;
+  border-radius: 50%;
+  background: var(--blush);
+  opacity: 0.7;
+}
+.hm-phone {
+  position: relative;
+  display: block;
+  border-radius: 40px;
+}
+.hm-phone:focus-visible {
+  border-radius: 40px;
+}
+.hm-bezel {
+  width: 244px;
+  height: 436px;
+  padding: 8px;
+  border-radius: 38px;
+  background: var(--wine);
+  box-shadow: 0 24px 50px rgba(74, 17, 24, 0.22);
+}
+.hm-screen {
+  border-radius: 30px;
+}
+/* The pictures slide by themselves (the keyframes are in components.css). 5 seconds per picture; hovering stops them. */
+.hm-phone .tc-track.n2 {
+  animation-duration: 10s;
+}
+.hm-phone .tc-track.n3 {
+  animation-duration: 15s;
+}
+.hm-phone .tc-track.n4 {
+  animation-duration: 20s;
+}
+.hm-phone:hover .tc-track,
+.hm-phone:focus-visible .tc-track {
+  animation-play-state: paused;
+}
+.hm-fallback {
+  height: 100%;
+  text-align: center;
+  background: var(--tc-page, #fff8f6);
+  color: var(--tc-ink, var(--wine));
+}
+.hm-cover {
+  height: 44%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 14px;
+  background: var(--tc-cover, var(--rose));
+}
+.hm-ini {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tc-page, #fff8f6);
+  font-family: var(--font-head);
+  font-size: 18px;
+}
+.hm-names {
+  padding: 18px 12px 0;
+  font-family: var(--font-head);
+  font-size: 22px;
+  line-height: 1.2;
+}
+.hm-bar {
+  margin: 16px auto 0;
+  width: 84px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--tc-ink, var(--wine));
+}
+.hm-cap {
+  text-align: center;
+}
+
+/* Bands: the page alternates cream, white, cream, white, cream, blush, cream */
+.hm-band {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.hm-band-white {
+  background: #fff;
+}
+.hm-band-blush {
+  background: var(--blush);
+  border-color: transparent;
+}
+.hm-trust-sec {
+  padding: 28px 0;
+}
+.hm-trust {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  text-align: center;
+}
+.hm-trust b {
+  display: block;
+  font-weight: 500;
+  color: var(--wine);
+}
+.hm-trust span {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* How it works: four cards in one row */
+.hm-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.hm-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  line-height: 1.6;
+}
+.hm-steps b {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--wine);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Occasions: a tile with a little phone in the colours of that occasion */
+.hm-occs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.hm-occ {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 128px;
+  padding: 20px;
+  border-radius: var(--radius);
+  background: var(--tc-stage, var(--blush));
+  color: var(--wine);
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+.hm-occ:hover {
+  text-decoration: none;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(74, 17, 24, 0.08);
+}
+.hm-occ-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hm-occ-n {
+  font-family: var(--font-head);
+  font-size: 22px;
+  line-height: 1.2;
+}
+.hm-occ-s {
+  font-size: 13px;
+  color: var(--wine2);
+}
+.hm-mini {
+  flex: none;
+  width: 40px;
+  height: 70px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--wine);
+}
+.hm-mini-s {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--tc-page, #fff8f6);
+}
+.hm-mini-s::before {
+  content: "";
+  display: block;
+  height: 45%;
+  background: var(--tc-cover, var(--rose));
+}
+
+/* "More templates are on the way": fills the empty places in the row of template cards */
+.hm-more {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  border: 1px dashed var(--rose);
+  border-radius: var(--radius);
+}
+.hm-more.sp1 {
+  grid-column: span 1;
+}
+.hm-more.sp2 {
+  grid-column: span 2;
+}
+.hm-more.sp3 {
+  grid-column: span 3;
+}
+
+@media (max-width: 900px) {
+  .hm-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .hm-hero {
+    padding: 24px 0 40px;
+  }
+  .hm-hero-in {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .hm-actions,
+  .hm-band-blush .center-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hm-actions .btn,
+  .hm-band-blush .btn {
+    width: 100%;
+  }
+  .hm-bezel {
+    width: 216px;
+    height: 388px;
+  }
+  .hm-stage::before {
+    top: 194px;
+    width: 280px;
+    height: 280px;
+    margin: -140px 0 0 -140px;
+  }
+  .hm-trust {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .hm-steps {
+    gap: 12px;
+  }
+  .hm-steps li {
+    padding: 16px;
+    font-size: 14px;
+  }
+  .hm-occs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .hm-occ {
+    min-height: 96px;
+    padding: 16px;
+  }
+  .hm-more.sp1,
+  .hm-more.sp2,
+  .hm-more.sp3 {
+    grid-column: 1 / -1;
+  }
+}
