@@ -220,6 +220,22 @@ export const ADMIN_JS = String.raw`(function () {
 
   document.addEventListener("click", function (ev) { closeMore(ev.target); });
 
+  // "Copy" button: copies the text of the textarea named in data-copy-from.
+  document.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-copy-from]") : null;
+    if (!b) return;
+    var src = document.getElementById(b.getAttribute("data-copy-from"));
+    if (!src) return;
+    var done = function () { toast("ok", "Copy ho gaya"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(src.value).then(done, function () { src.select(); document.execCommand("copy"); done(); });
+    } else {
+      src.select();
+      document.execCommand("copy");
+      done();
+    }
+  });
+
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Escape") return;
     var toggle = document.getElementById("nav-toggle");

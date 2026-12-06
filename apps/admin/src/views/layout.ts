@@ -180,6 +180,13 @@ button:focus-visible,a:focus-visible{outline:2px solid #b83a5a;outline-offset:2p
 .enq-grid input,.enq-grid select{max-width:none;margin-top:3px}
 .enq-import{grid-area:import;justify-self:start;min-height:40px;padding:0 24px;font-weight:600}
 .enq-dismiss .linkbtn{grid-area:dismiss}
+.enq-ck{margin-top:14px;border-top:1px solid var(--line,rgba(0,0,0,.08));padding-top:10px}
+.enq-ck summary{cursor:pointer;font-weight:600;color:var(--brand)}
+.ck-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:10px}
+.ck-h{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.ck-text{width:100%;max-width:none;font:inherit;font-size:13px;line-height:1.45;resize:vertical}
+.ck-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+@media(max-width:720px){.ck-grid{grid-template-columns:minmax(0,1fr)}}
 .linkbtn{padding:8px 12px;background:transparent;color:var(--muted);font-weight:500}
 .linkbtn:hover{background:rgba(176,0,32,.07);color:var(--danger)}
 

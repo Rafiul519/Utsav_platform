@@ -2,6 +2,7 @@ import type { Role, TemplateManifest } from "@utsav/shared";
 import { can, escapeAttr, escapeHtml, nextStatuses, type OrderStatus } from "@utsav/shared";
 import type { Deps, Env, Staff } from "../env";
 import { eraseOrder, replayErasureLedger } from "../jobs/erase";
+import { type CkLang, checklistText, manifestFor, whatsappLink } from "../lib/checklist";
 import { groupPassword } from "../lib/password";
 import { clockLabel, formatIst } from "../lib/time";
 import { issueFormToken } from "../middleware/csrf-and-origin";
@@ -319,6 +320,19 @@ export async function dashboard(c: Ctx): Promise<Out> {
   };
 }
 
+/** "What the customer must send" for the template they picked: send on WhatsApp or copy (Hindi and English). */
+function checklistPanel(q: { id: string; name: string; phone_e164: string; template_slug: string }): string {
+  const m = manifestFor(q.template_slug);
+  const block = (lang: CkLang, title: string) => {
+    const text = checklistText(m, lang, q.name);
+    const id = `ck-${q.id.replace(/[^A-Za-z0-9_-]/g, "")}-${lang}`;
+    const wa = whatsappLink(q.phone_e164, text);
+    return `<div class="ck-block"><div class="ck-h">${title}</div><textarea id="${id}" class="ck-text" rows="11" readonly>${e(text)}</textarea>
+<div class="ck-actions"><a class="btn" href="${escapeAttr(wa)}" target="_blank" rel="noopener noreferrer">WhatsApp pe bhejo</a><button type="button" class="btn ghost" data-copy-from="${id}">Copy</button></div></div>`;
+  };
+  return `<details class="enq-ck"><summary>Customer ko checklist bhejo</summary><div class="ck-grid">${block("hi", "हिन्दी")}${block("en", "English")}</div></details>`;
+}
+
 export async function inbox(c: Ctx): Promise<Out> {
   const list = (
     await c.env.INTAKE_DB.prepare(
@@ -348,7 +362,7 @@ export async function inbox(c: Ctx): Promise<Out> {
     }
     const phone = e(maskPhone(q.phone_e164, c.staff.role));
     const head = `<div class="enq-head"><span class="enq-ref">${e(q.ref_code)}</span><span class="enq-name">${e(q.name)}</span><span class="enq-meta">${phone}</span><span class="badge">${e(q.template_slug)}</span><span class="enq-meta">${e(formatIst(q.created_at))}</span></div>`;
-    parts.push(`<div class="card enq">${head}${form}</div>`);
+    parts.push(`<div class="card enq">${head}${form}${canAct ? checklistPanel(q) : ""}</div>`);
   }
   const word = list.length === 1 ? "enquiry" : "enquiries";
   let items = `<div class="lempty">Koi nayi enquiry nahi.</div>`;
