@@ -8,6 +8,7 @@ import { ROUTES } from "./routes/table";
 import { buildSiteContent } from "./services/export.service";
 import { ADMIN_JS } from "./views/admin-js";
 import { ADMIN_CSS, page } from "./views/layout";
+import { loginResponse } from "./views/login-page";
 
 /**
  * The whole admin request pipeline, no framework (so tests can call it directly).
@@ -47,9 +48,20 @@ export async function handle(
   if (req.method !== "GET" && req.method !== "POST")
     return plain(405, "Method not allowed", requestId);
 
+  // Public sign-in screen (Cloudflare Access needs a Bypass rule for exactly "/login").
+  // "?denied=1" is where Access sends people whose email its policy refused (Access "block page" redirect).
+  if (req.method === "GET" && url.pathname === "/login")
+    return loginResponse(url.searchParams.get("denied") === "1" ? "denied" : "signin", requestId);
+
   const auth = await authenticate(req, env, deps);
+  // 401 = no valid Access token (expired or missing); 403 = signed in, but not on the staff list or disabled.
   if (!auth.ok)
-    return plain(auth.status, auth.status === 401 ? "Sign in required" : "Not allowed", requestId);
+    return loginResponse(
+      auth.status === 401 ? "expired" : "denied",
+      requestId,
+      auth.status,
+      auth.status === 403,
+    );
   const staff = auth.staff;
 
   if (req.method === "GET" && url.pathname === "/static/admin.css") {
