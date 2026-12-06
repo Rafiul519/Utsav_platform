@@ -1,9 +1,10 @@
 ---
+import "../styles/home.css";
 import TemplateCard from "../components/TemplateCard.astro";
 import WhatsAppButton from "../components/WhatsAppButton.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { loadSiteContent } from "../lib/admin-export";
-import { categoryName, loadCatalog } from "../lib/catalog";
+import { categoryName, loadCatalog, templatesIn } from "../lib/catalog";
 import { faqPage, organization, website } from "../lib/seo";
 
 const { categories, templates } = loadCatalog();
@@ -24,36 +25,103 @@ const faq = [
     a: "Yes. Your page has a long private link. It appears on Google only if you ask us to.",
   },
 ];
+
+// The first template is the one shown in the phone at the top, and the one the "live demo" button opens.
+const hero = templates[0];
+const demoHref = hero ? `/demo/${hero.slug}/` : "/templates/";
+const heroShots = hero ? hero.previews : [];
+const heroNames = hero ? hero.demoName : "";
+const heroInitials = heroNames
+  .split("&")
+  .map((x) => x.trim().charAt(0))
+  .join(" & ");
+const heroLabel = hero ? `See a live demo of ${hero.manifest.name.en}` : "See all templates";
+
+// One tile per occasion. Counts and prices come from the data, never typed by hand.
+const TILE_TONES = ["rose", "blush", "petal"];
+const occasions = categories.map((c, i) => {
+  const list = templatesIn(c.slug);
+  const prices = list.map((t) => t.startingPrice).filter((p): p is number => p !== null);
+  const note =
+    list.length === 0 ? "Coming soon" : `${list.length} ${list.length === 1 ? "template" : "templates"}`;
+  const from = prices.length > 0 ? `from ₹${Math.min(...prices).toLocaleString("en-IN")}` : "";
+  return {
+    slug: c.slug,
+    name: c.name.en,
+    tone: TILE_TONES[i % TILE_TONES.length] ?? "rose",
+    line: from ? `${note} · ${from}` : note,
+  };
+});
+const spare = popular.length > 0 && popular.length < 4 ? 4 - popular.length : 0;
 ---
 <BaseLayout title="Utsav: private websites for your celebrations" description="Beautiful private websites for birthdays, anniversaries and baby welcomes. See a preview first, pay only after you approve. English and Hindi." path="/" nav="home" offer={offer} jsonLd={[organization(), website(), faqPage(faq)]}>
-  <section class="sec">
-    <div class="wrap center">
-      <div class="over">Celebration websites</div>
-      <h1>Your celebration, on one beautiful page</h1>
-      <p class="lead mt1">We build it for you. You share one private link with family and friends.</p>
-      <p class="mt2"><a class="btn btn-p sheen" href="/templates/">See templates</a></p>
+  <section class="hm-hero">
+    <div class="wrap hm-hero-in">
+      <div class="hm-copy">
+        <div class="over">Celebration websites</div>
+        <h1>Your celebration, on one beautiful page</h1>
+        <p class="lead mt1">We build it for you. You share one private link with family and friends.</p>
+        <div class="row hm-actions">
+          <a class="btn btn-p sheen" href={demoHref}>See a live demo</a>
+          <WhatsAppButton />
+        </div>
+        <p class="small hm-fine">Preview in 24 hours · Pay after you approve · Free changes</p>
+      </div>
+      <div class="hm-stage">
+        <a class={`hm-phone tone-${hero?.tone ?? "rose"}`} href={demoHref} aria-label={heroLabel}>
+          <div class="hm-bezel float">
+            <div class="tc-screen hm-screen">
+              {heroShots.length > 0 ? (
+                <div class={`tc-track n${heroShots.length}`}>
+                  {heroShots.map((src) => <img class="tc-shot" src={src} alt="" width="390" height="700" loading="eager" decoding="async" />)}
+                </div>
+              ) : (
+                <div class="hm-fallback">
+                  <div class="hm-cover"><div class="hm-ini">{heroInitials}</div></div>
+                  <div class="hm-names">{heroNames}</div>
+                  <div class="hm-bar"></div>
+                </div>
+              )}
+            </div>
+          </div>
+        </a>
+        <p class="small hm-cap">A sample page. Tap it to open.</p>
+      </div>
     </div>
   </section>
 
-  <section class="sec">
-    <div class="wrap">
-      <h2>Choose an occasion</h2>
-      <div class="grid3 mt2">
-        {categories.map((c) => <a class="tile" href={`/templates/${c.slug}/`}><span>{c.name.en}</span><span aria-hidden="true">→</span></a>)}
-      </div>
-      {categories.length === 0 && <p class="empty">Occasions are coming soon. <a class="link" href="/templates/">See all templates</a></p>}
+  <section class="hm-band hm-band-white hm-trust-sec">
+    <div class="wrap hm-trust">
+      <div><b>Private link</b><span>Not on Google unless you ask</span></div>
+      <div><b>English and Hindi</b><span>Pages in both languages</span></div>
+      <div><b>Pay after the preview</b><span>Nothing upfront</span></div>
     </div>
   </section>
 
   <section class="sec" id="how">
     <div class="wrap">
       <h2>How it works</h2>
-      <ol class="steps mt2">
-        <li><b>1</b>Pick a template and send your name and WhatsApp number.</li>
-        <li><b>2</b>We message you. You send names, events and photos.</li>
-        <li><b>3</b>We show a preview, usually within 24 hours.</li>
-        <li><b>4</b>You approve, pay and share your link.</li>
+      <ol class="hm-steps mt2">
+        <li><b>1</b><span>Pick a template and send your name and WhatsApp number.</span></li>
+        <li><b>2</b><span>We message you. You send names, events and photos.</span></li>
+        <li><b>3</b><span>We show a preview, usually within 24 hours.</span></li>
+        <li><b>4</b><span>You approve, pay and share your link.</span></li>
       </ol>
+    </div>
+  </section>
+
+  <section class="hm-band hm-band-white sec">
+    <div class="wrap">
+      <h2>Choose an occasion</h2>
+      <div class="hm-occs mt2">
+        {occasions.map((o) => (
+          <a class={`hm-occ tone-${o.tone}`} href={`/templates/${o.slug}/`}>
+            <span class="hm-occ-t"><span class="hm-occ-n">{o.name}</span><span class="hm-occ-s">{o.line}</span></span>
+            <span class="hm-mini" aria-hidden="true"><span class="hm-mini-s"></span></span>
+          </a>
+        ))}
+      </div>
+      {categories.length === 0 && <p class="empty">Occasions are coming soon. <a class="link" href="/templates/">See all templates</a></p>}
     </div>
   </section>
 
@@ -63,10 +131,28 @@ const faq = [
       {popular.length > 0 ? (
         <div class="grid4 mt2">
           {popular.map((t, i) => <TemplateCard name={t.manifest.name.en} category={categoryName(t.category)} href={`/templates/${t.category}/${t.slug}/`} tone={t.tone} stagger={(i % 2) as 0 | 1} startingPrice={t.startingPrice} names={t.demoName} images={t.previews} />)}
+          {spare > 0 && (
+            <div class={`hm-more sp${spare}`}>
+              <h3>More templates are on the way</h3>
+              <p>Need something specific? Tell us the occasion and we will suggest a design.</p>
+              <p><a class="link" href="/enquiry/">Tell us what you need</a></p>
+            </div>
+          )}
         </div>
       ) : (
         <p class="empty mt2">Templates are coming soon. <a class="link" href="/enquiry/">Tell us what you need</a>.</p>
       )}
+    </div>
+  </section>
+
+  <section class="hm-band hm-band-blush sec">
+    <div class="wrap center">
+      <h2>See how your page could look</h2>
+      <p class="lead mt1">Open the sample, then send us your details on WhatsApp.</p>
+      <div class="row center-row mt2">
+        <a class="btn btn-p" href={demoHref}>See a live demo</a>
+        <WhatsAppButton />
+      </div>
     </div>
   </section>
 
