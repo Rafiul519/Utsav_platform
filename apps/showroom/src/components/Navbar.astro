@@ -43,13 +43,15 @@ const page = (k: string) => (active === k ? "page" : undefined);
         <div class="fp-dd" data-dd>
           <button class={`fp-link ${cur("more")}`} type="button" aria-expanded="false" aria-haspopup="true"><Icon name="dots" /><span>More</span></button>
           <div class="fp-panel fp-panel-r"><div class="fp-panel-in">
-            <a class="fp-cta" href="/enquiry/">Build this with us</a>
             {more.map((m) => <a href={m.href}>{m.label}</a>)}
             {SITE.enableHi && <a href="/hi/" lang="hi">हिन्दी</a>}
           </div></div>
         </div>
       </nav>
-      <button class="fp-search-btn" type="button" data-search aria-label="Search"><Icon name="search" /><kbd data-kbd>⌘K</kbd></button>
+      <div class="fp-end">
+        <a class="fp-buy" href="/enquiry/">Build this with us</a>
+        <button class="fp-search-btn" type="button" data-search aria-label="Search"><Icon name="search" /><kbd data-kbd>⌘K</kbd></button>
+      </div>
     </header>
   </div>
 </div>
@@ -57,9 +59,9 @@ const page = (k: string) => (active === k ? "page" : undefined);
 <nav class="fp-dock" aria-label="Main">
   <a class={cur("home")} href="/" aria-current={page("home")}><Icon name="home" /><span>Home</span></a>
   <a class={cur("templates")} href="/templates/" aria-current={page("templates")}><Icon name="grid" /><span>Templates</span></a>
-  <button class={cur("occasions")} type="button" data-sheet="sheet-category" aria-haspopup="dialog"><Icon name="folder" /><span>Category</span></button>
+  <button class={cur("occasions")} type="button" data-sheet="sheet-category" aria-haspopup="dialog" aria-expanded="false"><Icon name="folder" /><span>Category</span></button>
   <a class="fp-wa" href={wa} {...waAttrs}><Icon name="chat" /><span>WhatsApp</span></a>
-  <button class={cur("more")} type="button" data-sheet="sheet-more" aria-haspopup="dialog"><Icon name="dots" /><span>More</span></button>
+  <button class={cur("more")} type="button" data-sheet="sheet-more" aria-haspopup="dialog" aria-expanded="false"><Icon name="dots" /><span>More</span></button>
 </nav>
 
 <div class="fp-scrim" data-scrim></div>
@@ -117,11 +119,13 @@ const page = (k: string) => (active === k ? "page" : undefined);
   // Phone bottom sheets.
   const scrim = document.querySelector<HTMLElement>("[data-scrim]");
   const sheets = Array.from(document.querySelectorAll<HTMLElement>(".fp-sheet"));
+  const sheetBtns = Array.from(document.querySelectorAll<HTMLElement>("[data-sheet]"));
   closeAll.sheet = () => {
     for (const s of sheets) s.classList.remove("open");
     scrim?.classList.remove("open");
+    for (const b of sheetBtns) b.setAttribute("aria-expanded", "false");
   };
-  for (const b of Array.from(document.querySelectorAll<HTMLElement>("[data-sheet]"))) {
+  for (const b of sheetBtns) {
     b.addEventListener("click", () => {
       const s = document.getElementById(b.dataset.sheet ?? "");
       if (!s) return;
@@ -130,6 +134,8 @@ const page = (k: string) => (active === k ? "page" : undefined);
       if (open) {
         s.classList.add("open");
         scrim?.classList.add("open");
+        b.setAttribute("aria-expanded", "true");
+        s.querySelector<HTMLElement>("a")?.focus();
       }
     });
   }
