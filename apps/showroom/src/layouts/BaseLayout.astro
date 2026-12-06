@@ -24,6 +24,8 @@ interface Props {
   hiPath?: string;
   nav?: "home" | "occasions" | "templates" | "more" | "";
   offer?: ExportOffer | null;
+  /** "lux" = the ivory and champagne look (home page). Other pages keep the standard colours. */
+  theme?: "lux";
 }
 const {
   title,
@@ -36,6 +38,7 @@ const {
   hiPath,
   nav = "",
   offer: offerProp,
+  theme,
 } = Astro.props;
 // Every page shows the offer banner, not only the ones that pass it in.
 const offerAll = offerProp !== undefined ? offerProp : (await loadSiteContent()).offer;
@@ -78,7 +81,7 @@ const og = abs(ogImage);
     <meta name="twitter:image" content={og} />
     {jsonLd.map((j) => <script type="application/ld+json" set:html={ldString(j)} />)}
   </head>
-  <body>
+  <body class={theme ? `theme-${theme}` : undefined}>
     <a class="skip" href="#main">Skip to content</a>
     <OfferBanner offer={offer} />
     <Navbar active={nav} />

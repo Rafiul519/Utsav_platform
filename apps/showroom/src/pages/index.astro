@@ -1,168 +1,289 @@
 ---
-import "../styles/home.css";
-import TemplateCard from "../components/TemplateCard.astro";
-import WhatsAppButton from "../components/WhatsAppButton.astro";
+import "../styles/lux.css";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { loadSiteContent } from "../lib/admin-export";
-import { categoryName, loadCatalog, templatesIn } from "../lib/catalog";
+import { type CatalogTemplate, categoryName, loadCatalog, templatesIn } from "../lib/catalog";
 import { faqPage, organization, website } from "../lib/seo";
+import { priceLine, SITE, whatsappHref } from "../lib/site";
 
 const { categories, templates } = loadCatalog();
-const { offer } = await loadSiteContent();
-const popular = templates.slice(0, 4);
+const { offer, posts } = await loadSiteContent();
+
 const faq = [
   {
-    q: "How long does it take?",
+    q: "How fast do I get the preview?",
     a: "Your preview is usually ready within 24 hours of us receiving all your details and photos.",
   },
   { q: "When do I pay?", a: "Only after you approve the preview." },
   {
-    q: "Can I ask for changes?",
+    q: "Can I request changes before paying?",
     a: "Yes. Changes are free for as long as your page is online, and each one is done within 24 hours.",
   },
   {
-    q: "Is my page private?",
+    q: "Is my link private from Google?",
     a: "Yes. Your page has a long private link. It appears on Google only if you ask us to.",
+  },
+  {
+    q: "Can we include both English and Hindi?",
+    a: "Yes. Tell us on WhatsApp and we will prepare your page in both languages.",
   },
 ];
 
-// The first template is the one shown in the phone at the top, and the one the "live demo" button opens.
-const hero = templates[0];
-const demoHref = hero ? `/demo/${hero.slug}/` : "/templates/";
-const heroShots = hero ? hero.previews : [];
-const heroNames = hero ? hero.demoName : "";
-const heroInitials = heroNames
-  .split("&")
-  .map((x) => x.trim().charAt(0))
-  .join(" & ");
-const heroLabel = hero ? `See a live demo of ${hero.manifest.name.en}` : "See all templates";
+// 2. Cinema: one slide per template (up to 4). Each slide is a link to that template's live demo.
+const slides = templates.slice(0, 4).map((t, i) => ({
+  i,
+  href: `/demo/${t.slug}/`,
+  label: t.manifest.name.en,
+  title: t.demoName,
+  shots: t.previews.slice(0, 3),
+}));
 
-// One tile per occasion. Counts and prices come from the data, never typed by hand.
-const TILE_TONES = ["rose", "blush", "petal"];
-const occasions = categories.map((c, i) => {
+// 4. Occasions (max 6): the picture is the first template of that occasion, if there is one.
+const deck = categories.slice(0, 6).map((c, i) => {
   const list = templatesIn(c.slug);
   const prices = list.map((t) => t.startingPrice).filter((p): p is number => p !== null);
   const note =
     list.length === 0 ? "Coming soon" : `${list.length} ${list.length === 1 ? "template" : "templates"}`;
-  const from = prices.length > 0 ? `from ₹${Math.min(...prices).toLocaleString("en-IN")}` : "";
-  return {
-    slug: c.slug,
-    name: c.name.en,
-    tone: TILE_TONES[i % TILE_TONES.length] ?? "rose",
-    line: from ? `${note} · ${from}` : note,
-  };
+  const from = prices.length > 0 ? ` · from ₹${Math.min(...prices).toLocaleString("en-IN")}` : "";
+  return { i, slug: c.slug, name: c.name.en, intro: c.intro.en, line: `${note}${from}`, shot: list[0]?.previews[0] ?? "" };
 });
-const spare = popular.length > 0 && popular.length < 4 ? 4 - popular.length : 0;
+
+// 5. Templates (max 6): one from every occasion first, then the occasions with the most templates fill what is left.
+const picked: CatalogTemplate[] = [];
+const lists = categories.map((c) => templatesIn(c.slug)).filter((l) => l.length > 0);
+for (const l of lists) if (picked.length < 6 && l[0]) picked.push(l[0]);
+for (const l of [...lists].sort((a, b) => b.length - a.length))
+  for (const t of l) if (picked.length < 6 && !picked.includes(t)) picked.push(t);
+
+// 6. What every page includes. Only things the templates really do.
+const features = [
+  { t: "Background music", d: "A soft track plays on your page, with a button so guests can switch it off." },
+  { t: "Photo gallery", d: "Your photos in a clean gallery that opens beautifully on every phone." },
+  { t: "Countdown timer", d: "Count down the days, hours and minutes to the big day." },
+  { t: "Private link", d: "A long private link you share yourself. You can ask for a password too." },
+  { t: "English and Hindi", d: "Your page can be written in English, Hindi or both." },
+  { t: "Free changes", d: "Send corrections any time. Each change is done within 24 hours." },
+];
+
+const steps = [
+  { t: "Pick a template and send your name and WhatsApp number.", b: "WhatsApp concierge" },
+  { t: "We message you. You send names, events and photos.", b: "English or Hindi" },
+  { t: "We show a preview, usually within 24 hours.", b: "24h turnaround" },
+  { t: "You approve, pay and share your link.", b: "Pay after approval" },
+];
+
+// 10. Journal: the 4 newest English posts from the Admin panel.
+const journal = posts
+  .filter((p) => p.lang === "en")
+  .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+  .slice(0, 4)
+  .map((p) => ({
+    ...p,
+    mins: Math.max(1, Math.round(p.body.replace(/<[^>]*>/g, " ").split(/\s+/).filter(Boolean).length / 200)),
+  }));
+
+const waDefault = whatsappHref("Hello, I would like to build a celebration page.");
 ---
-<BaseLayout title="Utsav: private websites for your celebrations" description="Beautiful private websites for birthdays, anniversaries and baby welcomes. See a preview first, pay only after you approve. English and Hindi." path="/" nav="home" offer={offer} jsonLd={[organization(), website(), faqPage(faq)]}>
-  <section class="hm-hero">
-    <div class="wrap hm-hero-in">
-      <div class="hm-copy">
-        <div class="over">Celebration websites</div>
+<BaseLayout theme="lux" title="Utsav: private websites for your celebrations" description="Beautiful private websites for birthdays, anniversaries and baby welcomes. See a preview first, pay only after you approve. English and Hindi." path="/" nav="home" offer={offer} jsonLd={[organization(), website(), faqPage(faq)]}>
+
+  <!-- 2. Cinema display -->
+  <section class="lx-hero" id="cinema-showcase">
+    <div class="wrap">
+      <div class="lx-head">
+        <div class="lx-over">Bespoke celebration websites</div>
         <h1>Your celebration, on one beautiful page</h1>
-        <p class="lead mt1">We build it for you. You share one private link with family and friends.</p>
-        <div class="row hm-actions">
-          <a class="btn btn-p sheen" href={demoHref}>See a live demo</a>
-          <WhatsAppButton />
-        </div>
-        <p class="small hm-fine">Preview in 24 hours · Pay after you approve · Free changes</p>
+        <p class="lx-lead">We build it for you. You share one private link with family and friends.</p>
       </div>
-      <div class="hm-stage">
-        <a class={`hm-phone tone-${hero?.tone ?? "rose"}`} href={demoHref} aria-label={heroLabel}>
-          <div class="hm-bezel float">
-            <div class="tc-screen hm-screen">
-              {heroShots.length > 0 ? (
-                <div class={`tc-track n${heroShots.length}`}>
-                  {heroShots.map((src) => <img class="tc-shot" src={src} alt="" width="390" height="700" loading="eager" decoding="async" />)}
-                </div>
-              ) : (
-                <div class="hm-fallback">
-                  <div class="hm-cover"><div class="hm-ini">{heroInitials}</div></div>
-                  <div class="hm-names">{heroNames}</div>
-                  <div class="hm-bar"></div>
-                </div>
-              )}
-            </div>
-          </div>
-        </a>
-        <p class="small hm-cap">A sample page. Tap it to open.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="hm-band hm-band-white hm-trust-sec">
-    <div class="wrap hm-trust">
-      <div><b>Private link</b><span>Not on Google unless you ask</span></div>
-      <div><b>English and Hindi</b><span>Pages in both languages</span></div>
-      <div><b>Pay after the preview</b><span>Nothing upfront</span></div>
-    </div>
-  </section>
-
-  <section class="sec" id="how">
-    <div class="wrap">
-      <h2>How it works</h2>
-      <ol class="hm-steps mt2">
-        <li><b>1</b><span>Pick a template and send your name and WhatsApp number.</span></li>
-        <li><b>2</b><span>We message you. You send names, events and photos.</span></li>
-        <li><b>3</b><span>We show a preview, usually within 24 hours.</span></li>
-        <li><b>4</b><span>You approve, pay and share your link.</span></li>
-      </ol>
-    </div>
-  </section>
-
-  <section class="hm-band hm-band-white sec">
-    <div class="wrap">
-      <h2>Choose an occasion</h2>
-      <div class="hm-occs mt2">
-        {occasions.map((o) => (
-          <a class={`hm-occ tone-${o.tone}`} href={`/templates/${o.slug}/`}>
-            <span class="hm-occ-t"><span class="hm-occ-n">{o.name}</span><span class="hm-occ-s">{o.line}</span></span>
-            <span class="hm-mini" aria-hidden="true"><span class="hm-mini-s"></span></span>
-          </a>
-        ))}
-      </div>
-      {categories.length === 0 && <p class="empty">Occasions are coming soon. <a class="link" href="/templates/">See all templates</a></p>}
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="wrap">
-      <h2>Popular templates</h2>
-      {popular.length > 0 ? (
-        <div class="grid4 mt2">
-          {popular.map((t, i) => <TemplateCard name={t.manifest.name.en} category={categoryName(t.category)} href={`/templates/${t.category}/${t.slug}/`} tone={t.tone} stagger={(i % 2) as 0 | 1} startingPrice={t.startingPrice} names={t.demoName} images={t.previews} />)}
-          {spare > 0 && (
-            <div class={`hm-more sp${spare}`}>
-              <h3>More templates are on the way</h3>
-              <p>Need something specific? Tell us the occasion and we will suggest a design.</p>
-              <p><a class="link" href="/enquiry/">Tell us what you need</a></p>
+      <div class="lx-cinema" data-cinema>
+        <div class="lx-frame">
+          {slides.length === 0 ? (
+            <a class="lx-slide is-active" href="/templates/"><span class="lx-art lx-art-empty"><span class="lx-st">Templates are coming soon</span></span></a>
+          ) : slides.map((s) => (
+            <a class={`lx-slide sw${s.i} ${s.i === 0 ? "is-active" : ""}`} href={s.href} aria-label={`${s.label}: view live demo`} tabindex={s.i === 0 ? undefined : -1}>
+              <span class="lx-art">
+                <span class="lx-copy">
+                  <span class="lx-sl">{s.label}</span>
+                  <span class="lx-st">{s.title}</span>
+                </span>
+                <span class="lx-fan">
+                  {s.shots.map((src, k) => (
+                    <span class={`lx-ph ph${k}`}><span class="lx-phs"><img src={src} alt="" width="390" height="700" loading={s.i === 0 ? "eager" : "lazy"} decoding="async" /></span></span>
+                  ))}
+                </span>
+              </span>
+              <span class="lx-badge">View Live Demo <span aria-hidden="true">↗</span></span>
+            </a>
+          ))}
+          {slides.length > 1 && (
+            <div class="lx-dock" role="tablist" aria-label="Choose a demo">
+              <span class="lx-pill pg0" aria-hidden="true"></span>
+              {slides.map((s) => (
+                <button class={`lx-tab ${s.i === 0 ? "is-active" : ""}`} type="button" role="tab" aria-selected={s.i === 0 ? "true" : "false"} data-slide={s.i}>{s.label}</button>
+              ))}
             </div>
           )}
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Trust cards -->
+  <section class="lx-trust" id="trust-cards">
+    <div class="wrap lx-trust-in">
+      <div class="lx-tc in-r"><b>Private link</b><span>Not on Google unless you ask</span></div>
+      <div class="lx-tc in-l"><b>English and Hindi</b><span>Pages in both languages</span></div>
+      <div class="lx-tc in-r2"><b>Pay after the preview</b><span>Nothing upfront</span></div>
+    </div>
+  </section>
+
+  <!-- 4. Occasions: stacked peek deck -->
+  <section class="lx-sec" id="categories">
+    <div class="wrap">
+      <div class="lx-sh"><div class="lx-over">Occasions</div><h2>Choose your occasion</h2></div>
+      {deck.length > 0 ? (
+        <div class="lx-deck" data-deck>
+          {deck.map((d) => (
+            <a class={`lx-dc d${d.i}`} href={`/templates/${d.slug}/`} data-dcard>
+              <span class="lx-dl">
+                <span class="lx-dn">{d.name}</span>
+                <span class="lx-dline">{d.line}</span>
+                <span class="lx-dintro">{d.intro}</span>
+                <span class="lx-dgo">Explore <span aria-hidden="true">→</span></span>
+              </span>
+              <span class="lx-dr">
+                {d.shot ? <img src={d.shot} alt="" width="390" height="700" loading="lazy" decoding="async" /> : <span class="lx-dfb" aria-hidden="true">{d.name.charAt(0)}</span>}
+              </span>
+            </a>
+          ))}
+        </div>
       ) : (
-        <p class="empty mt2">Templates are coming soon. <a class="link" href="/enquiry/">Tell us what you need</a>.</p>
+        <p class="lx-empty">Occasions are coming soon. <a class="lx-link" href="/templates/">See all templates</a></p>
       )}
     </div>
   </section>
 
-  <section class="hm-band hm-band-blush sec">
-    <div class="wrap center">
-      <h2>See how your page could look</h2>
-      <p class="lead mt1">Open the sample, then send us your details on WhatsApp.</p>
-      <div class="row center-row mt2">
-        <a class="btn btn-p" href={demoHref}>See a live demo</a>
-        <WhatsAppButton />
+  <!-- 5. Templates -->
+  <section class="lx-sec lx-linen" id="templates">
+    <div class="wrap">
+      <div class="lx-sh"><div class="lx-over">Templates</div><h2>Pick a design you love</h2></div>
+      {picked.length > 0 ? (
+        <div class="lx-grid">
+          {picked.map((t, i) => (
+            <a class={`lx-card ${i % 2 === 0 ? "sx-l" : "sx-r"}`} href={`/templates/${t.category}/${t.slug}/`} data-scrub>
+              <span class="lx-ci">
+                {t.previews[0] ? <img src={t.previews[0]} alt="" width="390" height="700" loading="lazy" decoding="async" /> : <span class="lx-dfb" aria-hidden="true">{t.demoName.charAt(0)}</span>}
+              </span>
+              <span class="lx-cb">
+                <span class="lx-cn">{t.manifest.name.en}</span>
+                <span class="lx-cp">{categoryName(t.category)}</span>
+                <span class="lx-cpr">{priceLine(t.startingPrice)}</span>
+              </span>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p class="lx-empty">Templates are coming soon. <a class="lx-link" href="/enquiry/">Tell us what you need</a></p>
+      )}
+      <p class="lx-more"><a class="lx-btn lx-btn-o" href="/templates/">See all templates</a></p>
+    </div>
+  </section>
+
+  <!-- 6. Features -->
+  <section class="lx-sec" id="features">
+    <div class="wrap">
+      <div class="lx-sh"><div class="lx-over">Included</div><h2>Everything on your page</h2></div>
+      <div class="lx-fgrid">
+        {features.map((f, i) => (
+          <button class={`lx-fc ${i % 2 === 0 ? "sx-l" : "sx-r"}`} type="button" data-scrub data-feature>
+            <span class="lx-ft">{f.t}</span>
+            <span class="lx-fd">{f.d}</span>
+            <span class="lx-fline" aria-hidden="true"></span>
+          </button>
+        ))}
       </div>
     </div>
   </section>
 
-  <section class="sec" id="faq">
-    <div class="wrap prose">
-      <h2>Questions and answers</h2>
-      <div class="mt2">
-        {faq.map((x) => <details class="faq"><summary>{x.q}</summary><p>{x.a}</p></details>)}
-      </div>
-      <p class="mt2"><WhatsAppButton /></p>
+  <!-- 7. How it works -->
+  <section class="lx-sec lx-linen" id="how-it-works">
+    <div class="wrap">
+      <div class="lx-sh"><div class="lx-over">How it works</div><h2>Four simple steps</h2></div>
+      <ol class="lx-steps" data-rail>
+        <span class="lx-track" aria-hidden="true"><span class="lx-fill"></span></span>
+        {steps.map((s, i) => (
+          <li class="lx-step" data-step>
+            <span class="lx-sb">{i + 1}</span>
+            <span class="lx-stile">
+              <span class="lx-wm" aria-hidden="true">{`0${i + 1}`}</span>
+              <span class="lx-stt">{s.t}</span>
+              <span class="lx-micro">{s.b}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
     </div>
   </section>
+
+  <!-- 8. Enquiry or WhatsApp -->
+  <section class="lx-sec" id="enquiry">
+    <div class="wrap">
+      <div class="lx-enq">
+        <div class="lx-enq-t">
+          <div class="lx-over">Start here</div>
+          <h2>Send an enquiry or touch WhatsApp</h2>
+          <p class="lx-lead">Tell us the occasion. Our team will message you on WhatsApp and show a preview first. You pay only after you approve.</p>
+        </div>
+        <div class="lx-enq-a">
+          <label class="lx-l" for="lx-occ">Occasion</label>
+          <select id="lx-occ" class="lx-sel" data-occ>
+            {categories.map((c) => <option value={c.name.en}>{c.name.en}</option>)}
+            <option value="">Something else</option>
+          </select>
+          <a class="lx-btn lx-btn-p" href="/enquiry/">Request free 24h preview</a>
+          <a class="lx-btn lx-btn-wa" href={waDefault} data-wa data-wa-digits={SITE.whatsappDigits} rel="noopener">Chat on WhatsApp</a>
+          <p class="lx-fine">The enquiry form asks only your name and WhatsApp number.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. FAQ -->
+  <section class="lx-sec lx-linen" id="faq">
+    <div class="wrap lx-narrow">
+      <div class="lx-sh"><div class="lx-over">Questions</div><h2>Questions and answers</h2></div>
+      <div class="lx-acc" data-acc>
+        {faq.map((f, i) => (
+          <div class="lx-qa">
+            <h3><button class="lx-q" type="button" aria-expanded="false" aria-controls={`lx-a${i}`} id={`lx-q${i}`}><span>{f.q}</span><span class="lx-pm" aria-hidden="true"></span></button></h3>
+            <div class="lx-a" id={`lx-a${i}`} role="region" aria-labelledby={`lx-q${i}`}><div><p>{f.a}</p></div></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. Journal -->
+  {journal.length > 0 && (
+    <section class="lx-sec" id="blogs">
+      <div class="wrap">
+        <div class="lx-sh"><div class="lx-over">Journal</div><h2>Ideas and guides</h2></div>
+        <div class="lx-blogs">
+          {journal.map((p) => (
+            <a class="lx-post" href={`/blog/${p.topic}/${p.slug}/`}>
+              <span class="lx-pc">{p.coverImage ? <img src={p.coverImage} alt={p.coverAlt} width="800" height="500" loading="lazy" decoding="async" /> : <span class="lx-dfb" aria-hidden="true">{p.title.charAt(0)}</span>}</span>
+              <span class="lx-pm2">{p.topic.replace(/-/g, " ")} · {p.mins} min read</span>
+              <span class="lx-pt">{p.title}</span>
+              <span class="lx-pe">{p.excerpt}</span>
+              <span class="lx-pr">Read article <span aria-hidden="true">→</span></span>
+            </a>
+          ))}
+        </div>
+        <p class="lx-more"><a class="lx-btn lx-btn-o" href="/blog/">All articles</a></p>
+      </div>
+    </section>
+  )}
+
+  <script>
+    import "../scripts/home-lux";
+  </script>
 </BaseLayout>
