@@ -1,6 +1,8 @@
 import type { Deps, Env } from "../env";
 
-const HOOK_RE = /^https:\/\/api\.cloudflare\.com\/client\/v4\/pipelines\/deploy_hooks\/[A-Za-z0-9-]{8,80}$/;
+// Workers Builds hooks live under /workers/builds/, Pages hooks under /pipelines/ (both are accepted).
+const HOOK_RE =
+  /^https:\/\/api\.cloudflare\.com\/client\/v4\/(?:workers\/builds|pipelines)\/deploy_hooks\/[A-Za-z0-9-]{8,80}$/;
 
 /**
  * Asks for a showroom rebuild. Two ways, the first one that is set up wins:
