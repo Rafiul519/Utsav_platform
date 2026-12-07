@@ -11,6 +11,7 @@ if (cinema) {
   const slides = [...cinema.querySelectorAll<HTMLElement>(".lx-slide")];
   const tabs = [...cinema.querySelectorAll<HTMLButtonElement>(".lx-tab")];
   const pill = cinema.querySelector<HTMLElement>(".lx-pill");
+  const frame = cinema.querySelector<HTMLElement>(".lx-frame");
   let cur = 0;
   let hold = false;
 
@@ -19,6 +20,7 @@ if (cinema) {
     if (!pill || !t) return;
     pill.style.setProperty("--x", `${t.offsetLeft}px`);
     pill.style.setProperty("--w", `${t.offsetWidth}px`);
+    pill.className = `lx-pill pg${cur}`;
   };
   const show = (n: number) => {
     cur = (n + slides.length) % slides.length;
@@ -34,10 +36,26 @@ if (cinema) {
     });
     movePill();
   };
-  tabs.forEach((b, i) => b.addEventListener("click", () => show(i)));
+  tabs.forEach((b, i) => b.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    show(i);
+  }));
   window.addEventListener("resize", movePill);
   document.fonts?.ready.then(movePill);
   movePill();
+
+  // Touch swipe on mobile
+  if (frame && slides.length > 1) {
+    let startX = 0;
+    frame.addEventListener("touchstart", (e) => {
+      startX = e.changedTouches[0].screenX;
+    }, { passive: true });
+    frame.addEventListener("touchend", (e) => {
+      const diff = e.changedTouches[0].screenX - startX;
+      if (Math.abs(diff) > 40) show(diff < 0 ? cur + 1 : cur - 1);
+    }, { passive: true });
+  }
 
   if (slides.length > 1 && !reduce) {
     cinema.addEventListener("mouseenter", () => (hold = true));
@@ -128,3 +146,4 @@ const queue = () => {
 window.addEventListener("scroll", queue, { passive: true });
 window.addEventListener("resize", queue, { passive: true });
 frame();
+        
