@@ -790,20 +790,18 @@
   transform: none;
 }
 
-/* Phones: slimmer cinema so text and the phone fan both fit */
+/* Mobile: strict 16:9 YouTube ratio + clean overlay spacing */
 @media (max-width: 720px) {
   .lx-hero { padding-top: 24px; }
-  .lx-frame { aspect-ratio: 4 / 5; border-radius: 22px; }
-  .lx-art { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: 58px 6% 76px; gap: 0; align-items: start; }
-  .lx-copy { text-align: center; }
-  .lx-fan { height: 100%; }
-  .lx-ph { width: 38%; }
+  .lx-frame { aspect-ratio: 16 / 9; border-radius: 20px; }
+  .lx-copy-overlay { left: 16px; right: 16px; bottom: 58px; gap: 2px; }
+  .lx-copy-overlay .lx-st { font-size: 18px; }
   .lx-badge { top: 12px; right: 12px; padding: 8px 12px; font-size: 12px; }
   .lx-tab { padding: 0 12px; font-size: 12px; max-width: 110px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lx-js .sx-l,
   .lx-js .sx-r { opacity: 1; transform: none; }
-  .lx-art { transform: none; }
+  .lx-bg-img { transform: none; }
   .lx-ci img { transform: none; }
 }
