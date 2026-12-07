@@ -157,14 +157,8 @@ export function render(input: RenderInput): Record<string, string> {
     if (media[id]) timelinePhotos.push(media[id]);
   }
   const defaultTimelineRaw = isHi
-    ? "2021 | खूबसूरत शुरुआत | जहाँ एक अविस्मरणीय रिश्ते की नींव पड़ी।
-2023 | सुनहरा पड़ाव | जीत और बड़े सपनों का जश्न।
-2025 | अदम्य उत्साह | शालीनता और हिम्मत के साथ नई ऊंचाइयों की ओर।
-2026 | शाही महफिल | आज की रात आने वाले सुनहरे कल के नाम।"
-    : "2021 | The Beginning | Where an unforgettable bond first took shape.
-2023 | Golden Milestone | Celebrating triumphs and bold dreams.
-2025 | Unstoppable Spirit | Rising higher with quiet dignity and grace.
-2026 | The Royal Soirée | Tonight we toast to everything ahead.";
+    ? "2021 | खूबसूरत शुरुआत | जहाँ एक अविस्मरणीय रिश्ते की नींव पड़ी।\n2023 | सुनहरा पड़ाव | जीत और बड़े सपनों का जश्न।\n2025 | अदम्य उत्साह | शालीनता और हिम्मत के साथ नई ऊंचाइयों की ओर।\n2026 | शाही महफिल | आज की रात आने वाले सुनहरे कल के नाम।"
+    : "2021 | The Beginning | Where an unforgettable bond first took shape.\n2023 | Golden Milestone | Celebrating triumphs and bold dreams.\n2025 | Unstoppable Spirit | Rising higher with quiet dignity and grace.\n2026 | The Royal Soirée | Tonight we toast to everything ahead.";
   const timeline = parseTimeline(str(data.timelineEntries, defaultTimelineRaw), timelinePhotos);
 
   const quiz = parseQuiz(data.quizQuestions, lang);
@@ -177,6 +171,7 @@ export function render(input: RenderInput): Record<string, string> {
       ? "आपकी वजह से जीवन का हर पहलू और भी खूबसूरत हो जाता है।"
       : "Every piece of this story fits together beautifully because of you."
   );
+
 
   const defaultWishes = isHi
     ? [
