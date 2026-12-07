@@ -1,0 +1,94 @@
+---
+import "../styles/tokens.css";
+import "../styles/base.css";
+import "../styles/components.css";
+import "../styles/navbar.css";
+import "../styles/motion.css";
+import Footer from "../components/Footer.astro";
+import MobileHeader from "../components/MobileHeader.astro";
+import Navbar from "../components/Navbar.astro";
+import OfferBanner from "../components/OfferBanner.astro";
+import { type ExportOffer, loadSiteContent, offerAppliesTo } from "../lib/admin-export";
+import { type JsonLd, ldString } from "../lib/seo";
+import { abs, SITE } from "../lib/site";
+
+interface Props {
+  title: string; // 60 characters or fewer
+  description: string; // 160 characters or fewer
+  path: string; // canonical path, for example /templates/
+  noindex?: boolean;
+  ogImage?: string; // path under /
+  jsonLd?: JsonLd[];
+  lang?: "en" | "hi";
+  /** Path of the English twin, only used when the Hindi flag is on. */
+  hiPath?: string;
+  nav?: "home" | "occasions" | "templates" | "more" | "";
+  offer?: ExportOffer | null;
+  /** "lux" = the ivory and champagne look (home page). Other pages keep the standard colours. */
+  theme?: "lux";
+}
+const {
+  title,
+  description,
+  path,
+  noindex = false,
+  ogImage = "/og-default.png",
+  jsonLd = [],
+  lang = "en",
+  hiPath,
+  nav = "",
+  offer: offerProp,
+  theme,
+} = Astro.props;
+// Every page shows the offer banner, not only the ones that pass it in.
+const offerAll = offerProp !== undefined ? offerProp : (await loadSiteContent()).offer;
+const offer = offerAppliesTo(offerAll, path) ? offerAll : null;
+
+// SEO rules are build requirements: one unique <title> of 60 characters or fewer, one description of 160 or fewer.
+if (title.length > 60)
+  throw new Error(`SEO: title is ${title.length} characters (max 60) on ${path}: "${title}"`);
+if (description.length > 160)
+  throw new Error(`SEO: description is ${description.length} characters (max 160) on ${path}`);
+
+const canonical = abs(path);
+const og = abs(ogImage);
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {SITE.enableHi && hiPath && (
+      <>
+        <link rel="alternate" hreflang="en" href={canonical} />
+        <link rel="alternate" hreflang="hi" href={abs(hiPath)} />
+        <link rel="alternate" hreflang="x-default" href={canonical} />
+      </>
+    )}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={og} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={og} />
+    {jsonLd.map((j) => <script type="application/ld+json" set:html={ldString(j)} />)}
+  </head>
+  <body class={theme ? `theme-${theme}` : undefined}>
+    <a class="skip" href="#main">Skip to content</a>
+    <OfferBanner offer={offer} />
+    <Navbar active={nav} />
+    <MobileHeader />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>
