@@ -1017,7 +1017,7 @@
   /* Dock phone par chhota: patli patti, chhote tab, neeche ke kone ke paas */
   .lx-dock { bottom: 10px; padding: 4px; }
   .lx-pill { top: 4px; bottom: 4px; }
-  .lx-tab { min-height: 40px; padding: 0 14px; font-size: 13px; }
+  .lx-tab { min-height: 35px; padding: 0 12px; font-size: 10px; }
   /* Fallback (jis slide par screen photo nahi): 16:9 mein 3 phone nahi samaate,
      isliye phone par sirf text beech mein dikhta hai. Screen photo lagte hi yeh hissa kaam ka nahi rehta. */
   .lx-noimg .lx-fan { display: none; }
