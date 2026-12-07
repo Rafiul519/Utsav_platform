@@ -1,28 +1,42 @@
-/* Light-luxury homepage theme (ivory and champagne). Only pages that pass theme="lux" to BaseLayout get it.
-   Part 1 recolours the shared tokens, so navbar, offer banner and footer follow on their own.
-   Part 2 is the lx-* homepage sections. No inline styles anywhere: JS sets custom properties only. */
+/* =====================================================================
+   lux.css : naye homepage ka poora design (ivory + champagne gold)
 
+   Yeh file 2 hisson mein hai:
+   PART 1: ".theme-lux" -> rang/font ke "tokens" (variables) badalta hai.
+           Kyunki navbar, offer banner aur footer bhi inhi tokens se rang lete hain,
+           woh apne aap naye rang mein aa jaate hain.
+   PART 2: "lx-..." -> homepage ke har section ka design.
+           "lx" = luxury. Naam ka matlab: lx-hero = upar ka hissa, lx-card = template card, etc.
+
+   Yeh sirf tab lagti hai jab page BaseLayout ko theme="lux" deta hai (abhi sirf homepage).
+   Niyam: yahan koi inline style nahi; JS sirf custom property (--x, --p, --fill) set karta hai.
+
+   Pura design ek saath badalna ho to sirf PART 1 ke rang badalo.
+   ===================================================================== */
+
+/* ---------- PART 1: rang aur font ke tokens ---------- */
 .theme-lux {
-  --cream: #faf8f5;
-  --linen: #f3efea;
-  --silk: #ffffff;
-  --wine: #1c1917;
-  --wine2: #3a342f;
-  --muted: #6e675f;
-  --gold: #c89d66;
-  --gold2: #a97f49;
-  --blush: #f3e9dc;
-  --rose: #e6cfae;
+  --cream: #faf8f5; /* page ka mukhya background (ivory) */
+  --linen: #f3efea; /* thoda gehra background, alternate sections ke liye */
+  --silk: #ffffff; /* cards ka safed */
+  --wine: #1c1917; /* mukhya text ka rang (gehra kaala-bhura) */
+  --wine2: #3a342f; /* thoda halka text */
+  --muted: #6e675f; /* dheema text (description wagairah) */
+  --gold: #c89d66; /* champagne gold, accents ke liye */
+  --gold2: #a97f49; /* gehra gold, chhote text/icons ke liye */
+  --blush: #f3e9dc; /* halka champagne tint (badge background) */
+  --rose: #e6cfae; /* purane "rose" token ko gold-tint se badla */
   --rose2: #efdcc0;
   --deep: #a97f49;
-  --line: rgba(28, 25, 23, 0.09);
-  --font-head: "Playfair Display", "Noto Serif Devanagari", Georgia, serif;
-  --h1: 52px;
-  --h2: 34px;
-  --section-pad: 76px;
+  --line: rgba(28, 25, 23, 0.09); /* patli border line */
+  --font-head: "Playfair Display", "Noto Serif Devanagari", Georgia, serif; /* heading ka font */
+  --h1: 52px; /* bada heading */
+  --h2: 34px; /* section heading */
+  --section-pad: 76px; /* har section ke upar-neeche ki jagah */
   background: var(--cream);
   color: var(--wine);
 }
+/* Phone par heading chhote aur jagah kam */
 @media (max-width: 720px) {
   .theme-lux {
     --h1: 34px;
@@ -30,6 +44,7 @@
     --section-pad: 48px;
   }
 }
+/* Saare headings: serif font, thoda patla gap */
 .theme-lux h1,
 .theme-lux h2,
 .theme-lux h3 {
@@ -38,6 +53,7 @@
   letter-spacing: -0.02em;
   color: var(--wine);
 }
+/* Navbar ka "Build this with us" button gold ho jaye */
 .theme-lux .fp-buy {
   background: var(--gold);
   color: #1c1917;
@@ -46,7 +62,9 @@
   background: #d4ab78;
 }
 
-/* ---------- shared bits ---------- */
+/* ---------- PART 2: har section ke saanjhe hisse ---------- */
+
+/* Heading ke upar chhota capital label (jaise "OCCASIONS") */
 .lx-over {
   font: 600 11px/1 var(--font-body);
   letter-spacing: 0.22em;
@@ -54,13 +72,17 @@
   color: var(--gold2);
   margin-bottom: 14px;
 }
+/* Har section ka dabba: upar-neeche jagah. overflow-x: clip = cards side se aate hain,
+   par isse page mein side-scroll nahi banta. */
 .lx-sec {
   padding: var(--section-pad) 0;
-  overflow-x: clip; /* cards slide in from the side; never let that make a sideways scroll */
+  overflow-x: clip;
 }
+/* Alternate sections ka halka gehra background */
 .lx-linen {
   background: var(--linen);
 }
+/* Section ka heading wala hissa (beech mein) */
 .lx-sh {
   text-align: center;
   margin-bottom: 38px;
@@ -70,19 +92,23 @@
   font-size: var(--h2);
   line-height: 1.15;
 }
+/* Heading ke neeche ka dheema paragraph */
 .lx-lead {
   color: var(--muted);
   font-size: 16px;
   line-height: 1.6;
   margin: 12px 0 0;
 }
+/* FAQ jaise sections ko patla rakhne ke liye */
 .lx-narrow {
   max-width: 800px;
 }
+/* "See all ..." button ki line */
 .lx-more {
   text-align: center;
   margin: 34px 0 0;
 }
+/* "Coming soon" jaisa khaali-state text */
 .lx-empty {
   text-align: center;
   color: var(--muted);
@@ -92,6 +118,9 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* ----- Buttons ----- */
+/* Sab buttons ka common roop: gol, kam se kam 44px unche (ungli se dabana aasaan) */
 .lx-btn {
   display: inline-flex;
   align-items: center;
@@ -105,8 +134,9 @@
   transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 .lx-btn:hover {
-  transform: translateY(-1px);
+  transform: translateY(-1px); /* hover par thoda upar uthta hai */
 }
+/* Primary: gehra kaala button */
 .lx-btn-p {
   background: var(--wine);
   color: #fff;
@@ -114,6 +144,7 @@
 .lx-btn-p:hover {
   box-shadow: 0 8px 22px rgba(28, 25, 23, 0.22);
 }
+/* Outline: sirf border wala, hover par bhar jaata hai */
 .lx-btn-o {
   border-color: var(--wine);
   color: var(--wine);
@@ -123,6 +154,7 @@
   background: var(--wine);
   color: #fff;
 }
+/* WhatsApp: hara */
 .lx-btn-wa {
   background: #25d366;
   color: #0b2f18;
@@ -130,6 +162,7 @@
 .lx-btn-wa:hover {
   box-shadow: 0 8px 22px rgba(37, 211, 102, 0.35);
 }
+/* Photo na ho to uski jagah bada gold akshar (fallback) */
 .lx-dfb {
   display: grid;
   place-items: center;
@@ -140,7 +173,13 @@
   background: linear-gradient(135deg, #f3e9dc, #ecdcc4);
 }
 
-/* ---------- 2. Cinema ---------- */
+/* =====================================================================
+   SECTION 2: CINEMA (sabse upar ki badi 16:9 slideshow)
+   Dhancha:  .lx-cinema > .lx-frame > .lx-slide (kai) + .lx-dock (neeche ke tabs)
+   Har .lx-slide ek link hai. Sirf wahi dikhti hai jis par "is-active" class ho.
+   ===================================================================== */
+
+/* Upar ka heading wala hissa */
 .lx-hero {
   padding: 40px 0 28px;
 }
@@ -154,18 +193,39 @@
   font-size: var(--h1);
   line-height: 1.08;
 }
+/* Slideshow ka bahar ka dabba. ::before = frame ke peeche halki sunehri chamak (glow). */
 .lx-cinema {
+  position: relative;
   max-width: 1040px;
   margin: 0 auto;
 }
+.lx-cinema::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border-radius: 38px;
+  background: radial-gradient(circle at 50% 45%, rgba(243, 207, 164, 0.28), transparent 70%);
+  filter: blur(26px);
+  z-index: 0;
+  pointer-events: none; /* glow par click na ruke */
+}
+/* Asli frame: 16:9 (YouTube jaisa), gol kone, andar ka sab kata hua (overflow hidden) */
 .lx-frame {
   position: relative;
+  z-index: 1;
   aspect-ratio: 16 / 9;
   border-radius: 28px;
   overflow: hidden;
   background: var(--linen);
-  box-shadow: 0 30px 60px -24px rgba(28, 25, 23, 0.28), 0 0 0 1px var(--line);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 32px 64px -18px rgba(28, 25, 23, 0.26),
+    0 8px 20px -6px rgba(28, 25, 23, 0.1),
+    0 0 0 1px var(--line),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
 }
+/* Ek slide. Default: chhupi hui (opacity 0) aur thodi baayen khisaki hui.
+   "is-active" lagte hi dikhti hai aur apni jagah aati hai (neeche wala rule). */
 .lx-slide {
   position: absolute;
   inset: 0;
@@ -174,20 +234,90 @@
   color: inherit;
   opacity: 0;
   visibility: hidden;
-  transform: translateX(-7%);
-  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 0.8, 0.3, 1), visibility 0s linear 0.7s;
+  transform: translateX(-7%) scale(1.02);
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 0.8, 0.3, 1),
+    transform 0.75s cubic-bezier(0.22, 0.8, 0.3, 1),
+    visibility 0s linear 0.75s; /* chhupne ke baad hi "visibility hidden" lage */
+  will-change: transform, opacity;
 }
 .lx-slide.is-active {
   opacity: 1;
   visibility: visible;
-  transform: none;
+  transform: translateX(0%) scale(1);
   transition-delay: 0s;
   z-index: 1;
 }
-.sw0 { background: linear-gradient(135deg, #f7ead8, #f3dcc7); }
-.sw1 { background: linear-gradient(135deg, #efe6f3, #e3d6ec); }
-.sw2 { background: linear-gradient(135deg, #e3eee6, #d3e4d9); }
-.sw3 { background: linear-gradient(135deg, #f6e3e1, #efd0cd); }
+/* Har slide ka alag halka pastel background (photo ke peeche ya photo na ho tab) */
+.sw0 { background: radial-gradient(120% 110% at 85% 20%, #fffaf2 0%, #f7ead8 45%, #efd4b8 100%); }
+.sw1 { background: radial-gradient(120% 110% at 85% 20%, #fbf7ff 0%, #efe6f3 45%, #dfd0ea 100%); }
+.sw2 { background: radial-gradient(120% 110% at 85% 20%, #f4fbf6 0%, #e3eee6 45%, #cde1d4 100%); }
+.sw3 { background: radial-gradient(120% 110% at 85% 20%, #fff6f5 0%, #f6e3e1 45%, #ecc9c5 100%); }
+
+/* ----- CASE A: slide par 16:9 "screen" photo hai ----- */
+/* Photo poori slide bhar deti hai (object-fit: cover = kategi nahi, bas fit hoti hai).
+   Ken Burns: photo thodi bada (1.07) se shuru hoke dheere normal (1) hoti hai, zinda jaisa lagta hai. */
+.lx-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1.07);
+  transition: transform 5.5s ease-out;
+  will-change: transform;
+}
+.lx-slide.is-active .lx-bg-img {
+  transform: scale(1);
+}
+/* Neeche ka kaala dhundhla parda: photo ke upar safed text padhne layak banata hai */
+.lx-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(15, 12, 10, 0.16) 0%,
+    rgba(15, 12, 10, 0.04) 40%,
+    rgba(15, 12, 10, 0.55) 75%,
+    rgba(15, 12, 10, 0.85) 100%
+  );
+  pointer-events: none;
+}
+/* Photo ke upar neeche-baayen ka text (naam + title). bottom: 78px = dock ke upar jagah chhodi hai */
+.lx-copy-overlay {
+  position: absolute;
+  left: 36px;
+  right: 36px;
+  bottom: 78px;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  pointer-events: none;
+}
+.lx-copy-overlay .lx-sl {
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #f3cfa4;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+.lx-copy-overlay .lx-st {
+  font: 600 clamp(20px, 3.6vw, 40px) / 1.1 var(--font-head);
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+}
+/* Jab koi template hi na ho: "coming soon" slide ka beech wala text */
+.lx-art-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+/* ----- CASE B: screen photo nahi -> purana design (baayen text, daayen 3 phone) ----- */
+/* .lx-art = poori slide ka andar ka dhancha (2 kolum). Ken Burns yahan bhi. */
 .lx-art {
   position: absolute;
   inset: 0;
@@ -203,14 +333,13 @@
 .lx-slide.is-active .lx-art {
   transform: scale(1);
 }
-.lx-art-empty {
-  display: grid;
-  place-items: center;
-}
+/* Baayen ka text */
 .lx-copy {
   display: grid;
   gap: 10px;
 }
+/* Label (chhota capital) aur title (bada serif). Yeh dono photo wale case mein bhi use hote hain,
+   wahan upar .lx-copy-overlay unka rang safed kar deta hai. */
 .lx-sl {
   font: 600 11px/1 var(--font-body);
   letter-spacing: 0.22em;
@@ -222,6 +351,7 @@
   letter-spacing: -0.02em;
   color: var(--wine);
 }
+/* Daayen: 3 phone ka "pankha". Har phone absolute hai aur transform se ghuma/khisaka hua. */
 .lx-fan {
   position: relative;
   height: 86%;
@@ -232,7 +362,7 @@
   top: 50%;
   left: 50%;
   width: 34%;
-  aspect-ratio: 390 / 700;
+  aspect-ratio: 390 / 700; /* phone ka asli anupaat */
   border-radius: 20px;
   background: #fff;
   padding: 5px;
@@ -249,12 +379,15 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: top;
+  object-position: top; /* photo ka upar ka hissa dikhao */
   display: block;
 }
+/* ph0 = baayen jhuka hua, ph1 = beech mein (aage), ph2 = daayen jhuka hua */
 .lx-ph.ph0 { transform: translate(-130%, -50%) rotate(-7deg); }
 .lx-ph.ph1 { transform: translate(-50%, -54%); z-index: 2; }
 .lx-ph.ph2 { transform: translate(30%, -50%) rotate(7deg); }
+
+/* "View Live Demo" badge: kone mein, shishe jaisa (glass) */
 .lx-badge {
   position: absolute;
   top: 18px;
@@ -262,12 +395,22 @@
   z-index: 3;
   padding: 10px 16px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
   font: 600 13px/1 var(--font-body);
   color: var(--wine);
-  box-shadow: 0 6px 18px rgba(28, 25, 23, 0.12);
+  box-shadow: 0 8px 20px rgba(28, 25, 23, 0.14);
+  transition: transform 0.3s ease, background 0.3s ease;
 }
+.lx-slide:hover .lx-badge {
+  transform: translateY(-1px);
+  background: #ffffff;
+}
+
+/* ----- Neeche ka glass dock (slide ke tabs) ----- */
+/* Frame ke neeche beech mein tairta hua shishe jaisa patta */
 .lx-dock {
   position: absolute;
   left: 50%;
@@ -278,11 +421,18 @@
   gap: 2px;
   padding: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.65);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(28, 25, 23, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.7);
+  background: rgba(255, 253, 249, 0.76);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow:
+    0 10px 28px rgba(28, 25, 23, 0.18),
+    0 0 0 1px rgba(255, 255, 255, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
   max-width: calc(100% - 24px);
 }
+/* Pill = active tab ke peeche sarakne wala rangeen gola.
+   JS --x (kitna baayen) aur --w (kitna chauda) set karta hai; transition se woh sarakta hai.
+   Class pg0..pg3 se uska rang slide ke saath badalta hai. */
 .lx-pill {
   position: absolute;
   top: 5px;
@@ -291,10 +441,33 @@
   width: var(--w, 0px);
   transform: translateX(var(--x, 0px));
   border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 2px 10px rgba(28, 25, 23, 0.16);
-  transition: transform 0.45s cubic-bezier(0.22, 0.8, 0.3, 1), width 0.45s cubic-bezier(0.22, 0.8, 0.3, 1);
+  background: linear-gradient(135deg, #fff6eb 0%, #f3cfa4 100%);
+  box-shadow:
+    0 4px 16px rgba(243, 207, 164, 0.65),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95);
+  transition:
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.5s ease,
+    box-shadow 0.5s ease;
 }
+.lx-pill.pg0 {
+  background: linear-gradient(135deg, #fff6eb 0%, #f3cfa4 100%);
+  box-shadow: 0 4px 16px rgba(243, 207, 164, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+}
+.lx-pill.pg1 {
+  background: linear-gradient(135deg, #f5edff 0%, #d8b4fe 100%);
+  box-shadow: 0 4px 16px rgba(216, 180, 254, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+}
+.lx-pill.pg2 {
+  background: linear-gradient(135deg, #eef9f1 0%, #a7f3d0 100%);
+  box-shadow: 0 4px 16px rgba(167, 243, 208, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+}
+.lx-pill.pg3 {
+  background: linear-gradient(135deg, #fff0f3 0%, #fda4af 100%);
+  box-shadow: 0 4px 16px rgba(253, 164, 175, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+}
+/* Ek tab (button). Pill uske peeche dikhti hai isliye background transparent. */
 .lx-tab {
   position: relative;
   z-index: 1;
@@ -310,21 +483,26 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 190px;
+  transition: color 0.35s ease;
 }
 .lx-tab.is-active {
   color: var(--wine);
 }
 
-/* ---------- 3. Trust cards ---------- */
+/* =====================================================================
+   SECTION 3: TRUST CARDS (3 chhote bharose wale cards)
+   ===================================================================== */
 .lx-trust {
   padding: 18px 0 0;
 }
+/* 3 barabar kolum */
 .lx-trust-in {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
   max-width: 1040px;
 }
+/* Ek card: safed, gol kone, halki parchhai */
 .lx-tc {
   background: var(--silk);
   border-radius: 20px;
@@ -340,22 +518,30 @@
   font-size: 14px;
   color: var(--muted);
 }
+/* Entrance animation: page khulte hi cards side se aate hain.
+   Keyframe mein sirf "from" likha hai, "to" browser card ki asli jagah le leta hai. */
 @keyframes lx-in-r { from { opacity: 0; transform: translateX(36px); } }
 @keyframes lx-in-l { from { opacity: 0; transform: translateX(-36px); } }
 .lx-tc.in-r { animation: lx-in-r 0.7s 0.1s cubic-bezier(0.22, 0.8, 0.3, 1) backwards; }
 .lx-tc.in-l { animation: lx-in-l 0.7s 0.25s cubic-bezier(0.22, 0.8, 0.3, 1) backwards; }
 .lx-tc.in-r2 { animation: lx-in-r 0.7s 0.4s cubic-bezier(0.22, 0.8, 0.3, 1) backwards; }
+/* Phone par ek ke neeche ek */
 @media (max-width: 720px) {
   .lx-trust-in { grid-template-columns: 1fr; gap: 10px; }
 }
 
-/* ---------- 4. Occasions: stacked deck ---------- */
+/* =====================================================================
+   SECTION 4: OCCASIONS (ek ke upar ek chipakne wale cards)
+   position: sticky = scroll karte waqt card screen ke upar "chipak" jaata hai.
+   Har agle card ka "top" 3px zyada hai, isliye pichhle cards ki patli patti upar jhalakti hai.
+   ===================================================================== */
 .lx-deck {
   max-width: 900px;
   margin: 0 auto;
   display: grid;
   gap: 18px;
 }
+/* Ek occasion card: baayen text, daayen photo */
 .lx-dc {
   position: sticky;
   display: grid;
@@ -372,12 +558,14 @@
 .lx-dc:hover {
   box-shadow: 0 22px 44px -18px rgba(28, 25, 23, 0.38), 0 0 0 1px var(--gold);
 }
+/* d0..d5: har card ko 3px zyada "top" (navbar ke neeche se shuru) */
 .lx-dc.d0 { top: 92px; }
 .lx-dc.d1 { top: 95px; }
 .lx-dc.d2 { top: 98px; }
 .lx-dc.d3 { top: 101px; }
 .lx-dc.d4 { top: 104px; }
 .lx-dc.d5 { top: 107px; }
+/* Baayen text ka hissa */
 .lx-dl {
   padding: 34px 34px;
   display: grid;
@@ -404,6 +592,7 @@
   font-size: 14px;
   margin-top: 6px;
 }
+/* Daayen photo wala hissa: champagne background par phone ka screenshot upar se chipka hua */
 .lx-dr {
   background: linear-gradient(135deg, #f7ead8, #efdcc0);
   display: block;
@@ -424,6 +613,7 @@
   inset: 0;
   background: none;
 }
+/* Phone par: text upar, photo neeche (ek kolum) */
 @media (max-width: 720px) {
   .lx-dc { grid-template-columns: 1fr; min-height: 0; }
   .lx-dl { padding: 22px 22px 8px; }
@@ -436,7 +626,9 @@
   .lx-dc.d5 { top: 91px; }
 }
 
-/* ---------- 5. Templates grid ---------- */
+/* =====================================================================
+   SECTION 5: TEMPLATES GRID (3 kolum desktop, 2 kolum phone)
+   ===================================================================== */
 .lx-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -444,6 +636,7 @@
   max-width: 1040px;
   margin: 0 auto;
 }
+/* Ek template card; hover par thoda upar uthta hai */
 .lx-card {
   display: block;
   text-decoration: none;
@@ -458,12 +651,15 @@
   transform: translateY(-4px);
   box-shadow: 0 22px 40px -18px rgba(28, 25, 23, 0.36), 0 0 0 1px var(--gold);
 }
+/* Photo ka dabba: 4:5 (thoda lamba). overflow hidden = photo ka bahar nikla hissa kat jaata hai. */
 .lx-ci {
   display: block;
   aspect-ratio: 4 / 5;
   overflow: hidden;
   background: var(--linen);
 }
+/* Photo dabbe se 56px lambi hai (upar-neeche 28px extra). JS ki --p value (-1 se +1) se
+   photo 28px upar-neeche sarakti hai: scroll karne par halka "parallax" asar. */
 .lx-ci img {
   width: 100%;
   height: calc(100% + 56px);
@@ -474,6 +670,7 @@
   transform: translateY(calc(var(--p, 0) * 28px));
   will-change: transform;
 }
+/* Card ke neeche ka text: naam, occasion, price */
 .lx-cb {
   display: grid;
   gap: 4px;
@@ -490,11 +687,16 @@
   font: 600 13px/1.3 var(--font-body);
   color: var(--gold2);
 }
+/* Chhoti screen par 2 kolum */
 @media (max-width: 900px) {
   .lx-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
 }
 
-/* ---------- 6. Features ---------- */
+/* =====================================================================
+   SECTION 6: FEATURES (6 cards, 2 kolum)
+   Daayen kinare ki sunehri line (.lx-fline) normally chhupi (scaleY 0).
+   Click par JS "is-on" lagata hai aur line upar se neeche khinch jaati hai.
+   ===================================================================== */
 .lx-fgrid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -502,6 +704,7 @@
   max-width: 900px;
   margin: 0 auto;
 }
+/* Card asal mein <button> hai (keyboard se bhi dabta hai), isliye button ka default roop hataya */
 .lx-fc {
   position: relative;
   text-align: left;
@@ -529,6 +732,7 @@
   font-size: 14px;
   line-height: 1.55;
 }
+/* Sunehri line: scaleY(0) = chhupi, scaleY(1) = poori */
 .lx-fline {
   position: absolute;
   top: 0;
@@ -543,12 +747,17 @@
 .lx-fc.is-on .lx-fline {
   transform: scaleY(1);
 }
+/* Phone par ek kolum */
 @media (max-width: 720px) {
   .lx-fgrid { grid-template-columns: 1fr; gap: 10px; }
   .lx-fc { padding: 20px; }
 }
 
-/* ---------- 7. How it works ---------- */
+/* =====================================================================
+   SECTION 7: HOW IT WORKS (seedhi lambi rail + 4 steps)
+   Rail do parat ki hai: .lx-track (khaali dheemi line) aur .lx-fill (sunehri bharne wali).
+   JS --fill (0 se 1) set karta hai aur fill utni lambi dikhti hai.
+   ===================================================================== */
 .lx-steps {
   position: relative;
   list-style: none;
@@ -558,6 +767,7 @@
   display: grid;
   gap: 18px;
 }
+/* Khaali rail: number ke golon ke beech se guzarti hai (left: 21px = gole ka beech) */
 .lx-track {
   position: absolute;
   left: 21px;
@@ -566,6 +776,7 @@
   width: 2px;
   background: var(--line);
 }
+/* Sunehri bharne wali line */
 .lx-fill {
   display: block;
   width: 100%;
@@ -574,6 +785,7 @@
   transform: scaleY(var(--fill, 0));
   transform-origin: top;
 }
+/* Ek step = number ka gola + tile (2 kolum) */
 .lx-step {
   position: relative;
   display: grid;
@@ -581,6 +793,7 @@
   gap: 18px;
   align-items: start;
 }
+/* Number ka gola (1, 2, 3, 4) */
 .lx-sb {
   position: relative;
   z-index: 1;
@@ -594,6 +807,7 @@
   font: 600 17px/1 var(--font-head);
   color: var(--gold2);
 }
+/* Step ka tile (safed dabba) */
 .lx-stile {
   position: relative;
   overflow: hidden;
@@ -604,6 +818,7 @@
   background: var(--silk);
   box-shadow: 0 10px 26px -18px rgba(28, 25, 23, 0.28), 0 0 0 1px var(--line);
 }
+/* Peeche ka halka bada "01" (watermark) */
 .lx-wm {
   position: absolute;
   right: 14px;
@@ -618,6 +833,7 @@
   line-height: 1.5;
   max-width: 85%;
 }
+/* Chhota gola badge (jaise "24H TURNAROUND") */
 .lx-micro {
   position: relative;
   justify-self: start;
@@ -630,7 +846,9 @@
   color: var(--gold2);
 }
 
-/* ---------- 8. Enquiry ---------- */
+/* =====================================================================
+   SECTION 8: ENQUIRY (linen ka bada card: baayen text, daayen buttons)
+   ===================================================================== */
 .lx-enq {
   max-width: 920px;
   margin: 0 auto;
@@ -647,6 +865,7 @@
   font-size: var(--h2);
   line-height: 1.15;
 }
+/* Daayen: dropdown + 2 buttons */
 .lx-enq-a {
   display: grid;
   gap: 12px;
@@ -670,11 +889,16 @@
   font-size: 12px;
   color: var(--muted);
 }
+/* Phone par ek kolum */
 @media (max-width: 800px) {
   .lx-enq { grid-template-columns: 1fr; padding: 26px 22px; gap: 22px; }
 }
 
-/* ---------- 9. FAQ ---------- */
+/* =====================================================================
+   SECTION 9: FAQ (accordion: sawal par click to jawab khulta hai)
+   Trick: jawab ka dabba grid hai. grid-template-rows 0fr = band, 1fr = poora khula.
+   Isse height ka smooth animation milta hai (height: auto ko animate nahi kar sakte).
+   ===================================================================== */
 .lx-acc {
   display: grid;
   gap: 10px;
@@ -688,6 +912,7 @@
   margin: 0;
   font: inherit;
 }
+/* Sawal ka button: poori chaudai, kam se kam 56px unchai */
 .lx-q {
   width: 100%;
   min-height: 56px;
@@ -704,6 +929,7 @@
   cursor: pointer;
   border-radius: 16px;
 }
+/* "+" ka chinh: 2 patli patti (::before aadi, ::after khadi). Khulne par 45 degree ghoom ke "x" banta hai. */
 .lx-pm {
   position: relative;
   flex: none;
@@ -723,6 +949,7 @@
 .lx-q[aria-expanded="true"] .lx-pm {
   transform: rotate(45deg);
 }
+/* Jawab ka dabba: shuru mein band (0fr) */
 .lx-a {
   display: grid;
   grid-template-rows: 0fr;
@@ -738,15 +965,16 @@
   line-height: 1.6;
   font-size: 15px;
 }
-.lx-q[aria-expanded="true"] + .lx-a,
-.lx-qa .lx-q[aria-expanded="true"] ~ .lx-a {
-  grid-template-rows: 1fr;
-}
-.lx-qa h3:has(.lx-q[aria-expanded="true"]) + .lx-a {
-  grid-template-rows: 1fr;
+/* Sawal "khula" ho (aria-expanded=true) to uske baad wala jawab-dabba 1fr = poora khul jaata hai.
+   Sawal button <h3> ke andar hai, isliye ":has()" se h3 ke baad wala dabba pakadte hain. */
+.lx-qa h3:has(.lx-q[aria-expanded="true"]) + .lx-a,
+.lx-qa.is-open .lx-a {
+  grid-template-rows: 1fr; /* ".is-open" wali line purane browsers ke liye backup hai */
 }
 
-/* ---------- 10. Journal ---------- */
+/* =====================================================================
+   SECTION 10: JOURNAL (blog ke 4 articles, 2x2)
+   ===================================================================== */
 .lx-blogs {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -760,6 +988,7 @@
   text-decoration: none;
   color: inherit;
 }
+/* Cover photo: 16:10 ka dabba. Hover par photo thodi bada hoti hai. */
 .lx-pc {
   display: block;
   aspect-ratio: 16 / 10;
@@ -777,6 +1006,7 @@
 .lx-post:hover .lx-pc img {
   transform: scale(1.04);
 }
+/* "TOPIC . 3 MIN READ" wali chhoti line */
 .lx-pm2 {
   margin-top: 6px;
   font: 600 11px/1 var(--font-body);
@@ -788,6 +1018,7 @@
   font: 600 21px/1.25 var(--font-head);
   letter-spacing: -0.02em;
 }
+/* Excerpt sirf 2 line dikhao (baaki "..." se kat jaata hai) */
 .lx-pe {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -806,7 +1037,11 @@
   .lx-blogs { grid-template-columns: 1fr; gap: 24px; }
 }
 
-/* ---------- Scroll reveal (only when JS is running, so no-JS visitors still see everything) ---------- */
+/* =====================================================================
+   SCROLL REVEAL: cards ka side se aana
+   Yeh tabhi lagta hai jab JS chal raha ho (html par "lx-js" class). JS na chale to cards chhupte nahi.
+   sx-l = baayen se aata hai, sx-r = daayen se. JS jab card screen par aaye to "is-in" lagata hai.
+   ===================================================================== */
 .lx-js .sx-l,
 .lx-js .sx-r {
   opacity: 0;
@@ -820,20 +1055,35 @@
   transform: none;
 }
 
-/* Phones: slimmer cinema so text and the phone fan both fit */
+/* =====================================================================
+   PHONE (720px se chhoti screen) ke liye cinema ke badlav
+   ===================================================================== */
 @media (max-width: 720px) {
   .lx-hero { padding-top: 24px; }
+  /* Jab saari slides par screen photo ho (lx-frame-wide) to frame 4:3 hota hai: phone ki chhoti
+     chaudai mein 16:9 itna patla ho jaata hai ki neeche ka dock title ko dhak deta hai. Photo cover se fit hoti hai.
+     Warna (fallback phone-pankha) frame lamba 4:5 hota hai taaki 3 phone aaraam se aayein. */
   .lx-frame { aspect-ratio: 4 / 5; border-radius: 22px; }
+  .lx-frame.lx-frame-wide { aspect-ratio: 4 / 3; }
+  /* Fallback design: text upar, phone neeche (ek kolum) */
   .lx-art { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: 58px 6% 76px; gap: 0; align-items: start; }
   .lx-copy { text-align: center; }
   .lx-fan { height: 100%; }
   .lx-ph { width: 38%; }
+  /* Photo wale case mein phone par text chhota aur dock ke upar */
+  .lx-copy-overlay { left: 16px; right: 16px; bottom: 76px; }
   .lx-badge { top: 12px; right: 12px; padding: 8px 12px; font-size: 12px; }
   .lx-tab { padding: 0 12px; font-size: 12px; max-width: 110px; }
 }
+
+/* =====================================================================
+   "MOTION KAM" setting: jin logon ne phone mein animation band ki hai unke liye
+   sab kuch seedha apni final jagah par dikhta hai (koi chhupna/sarakna nahi).
+   ===================================================================== */
 @media (prefers-reduced-motion: reduce) {
   .lx-js .sx-l,
   .lx-js .sx-r { opacity: 1; transform: none; }
   .lx-art { transform: none; }
+  .lx-bg-img { transform: none; }
   .lx-ci img { transform: none; }
 }

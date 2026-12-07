@@ -1,14 +1,41 @@
 ---
+// =====================================================================
+// HOMEPAGE (naya "light luxury" design: ivory + champagne gold)
+//
+// Is file ke 2 hisse hain:
+//   1) Yeh upar wala hissa (--- ke beech): yahan data taiyar hota hai.
+//      Yeh build ke time chalta hai, visitor ke browser mein nahi.
+//   2) Neeche ka hissa: HTML jo page banata hai.
+//
+// Kaun si file kis kaam ki:
+//   - ../styles/lux.css       -> saara rang aur design (CSS)
+//   - ../scripts/home-lux.ts  -> slideshow, FAQ, animation (JavaScript)
+//   - ../layouts/BaseLayout   -> navbar, footer, <head> (har page mein same)
+//   - ../lib/catalog.ts       -> templates aur occasions ki list
+// =====================================================================
+
+// Naye design ki CSS file. Sirf is page par lagti hai.
 import "../styles/lux.css";
+// Page ka dhancha: navbar, footer, SEO tags yahan se aate hain.
 import BaseLayout from "../layouts/BaseLayout.astro";
+// Admin panel se aaya data (blog posts aur offer banner).
 import { loadSiteContent } from "../lib/admin-export";
+// Templates aur occasions ki list, folders se padhi hui.
 import { type CatalogTemplate, categoryName, loadCatalog, templatesIn } from "../lib/catalog";
+// Google ke liye structured data (JSON-LD): company, website, FAQ.
 import { faqPage, organization, website } from "../lib/seo";
+// Common cheezein: price ka text, WhatsApp link, site ki settings.
 import { priceLine, SITE, whatsappHref } from "../lib/site";
 
+// categories = occasions (Birthday, Anniversary...), templates = saare designs.
 const { categories, templates } = loadCatalog();
+// offer = top ka offer banner, posts = Admin se publish hue blog articles.
 const { offer, posts } = await loadSiteContent();
 
+// ---------------------------------------------------------------------
+// FAQ ke sawal-jawab. Yahi list page par dikhti hai aur
+// Google ko bhi jaati hai (faqPage). Text badalna ho to yahin badlo.
+// ---------------------------------------------------------------------
 const faq = [
   {
     q: "How fast do I get the preview?",
@@ -29,18 +56,37 @@ const faq = [
   },
 ];
 
-// 2. Cinema: one slide per template (up to 4). Each slide is a link to that template's live demo.
+// ---------------------------------------------------------------------
+// SECTION 2: Cinema slideshow (sabse upar badi 16:9 slideshow)
+// Pehle 4 templates lete hain. Har slide click karne par us template ka
+// live demo kholti hai (/demo/<slug>/).
+//   screen = badi 16:9 "screen" photo. Yeh phone-preview se ALAG file hai:
+//            apps/showroom/public/screens/<template-slug>.jpg
+//            Photo na ho to null aata hai, aur slide purane phone-pankhe (fan) wale
+//            design par chali jaati hai, taaki kuch toota hua na dikhe.
+//   shots  = us template ki 3 phone screenshots (sirf fallback ke liye).
+// ---------------------------------------------------------------------
 const slides = templates.slice(0, 4).map((t, i) => ({
   i,
   href: `/demo/${t.slug}/`,
   label: t.manifest.name.en,
   title: t.demoName,
+  screen: t.screen,
   shots: t.previews.slice(0, 3),
 }));
+// Agar SAARI slides ke paas screen photo hai, tab frame 16:9 rehta hai (phone par bhi).
+// Warna phone par frame lamba (4:5) hota hai taaki fallback ke phone-pankhe aaraam se aayein.
+const allScreens = slides.length > 0 && slides.every((s) => s.screen);
 
-// 4. Occasions (max 6): the picture is the first template of that occasion, if there is one.
+// ---------------------------------------------------------------------
+// SECTION 4: Occasions ki stack (ek ke upar ek cards)
+// Maximum 6 occasions. Har card par: naam, kitne templates, sasta price,
+// chhota intro, aur us occasion ke pehle template ki photo.
+// Agar occasion mein template nahi hai to "Coming soon" likhta hai.
+// ---------------------------------------------------------------------
 const deck = categories.slice(0, 6).map((c, i) => {
-  const list = templatesIn(c.slug);
+  const list = templatesIn(c.slug); // is occasion ke saare templates
+  // Sirf wahi prices lo jo hain (null hata do), phir sabse kam price nikalenge.
   const prices = list.map((t) => t.startingPrice).filter((p): p is number => p !== null);
   const note =
     list.length === 0 ? "Coming soon" : `${list.length} ${list.length === 1 ? "template" : "templates"}`;
@@ -48,14 +94,25 @@ const deck = categories.slice(0, 6).map((c, i) => {
   return { i, slug: c.slug, name: c.name.en, intro: c.intro.en, line: `${note}${from}`, shot: list[0]?.previews[0] ?? "" };
 });
 
-// 5. Templates (max 6): one from every occasion first, then the occasions with the most templates fill what is left.
+// ---------------------------------------------------------------------
+// SECTION 5: Templates ka grid (maximum 6)
+// Pehle har occasion ka 1 template lete hain (taaki sab occasions dikhein),
+// phir jo jagah bachi use bade occasions ke aur templates se bharte hain.
+// ---------------------------------------------------------------------
 const picked: CatalogTemplate[] = [];
+// Sirf wahi occasions jinme kam se kam 1 template ho.
 const lists = categories.map((c) => templatesIn(c.slug)).filter((l) => l.length > 0);
+// Round 1: har occasion se pehla template.
 for (const l of lists) if (picked.length < 6 && l[0]) picked.push(l[0]);
+// Round 2: bade occasions se baaki templates, jab tak 6 na ho jayein.
 for (const l of [...lists].sort((a, b) => b.length - a.length))
   for (const t of l) if (picked.length < 6 && !picked.includes(t)) picked.push(t);
 
-// 6. What every page includes. Only things the templates really do.
+// ---------------------------------------------------------------------
+// SECTION 6: Features (har page mein kya milta hai)
+// Yahan sirf wahi likho jo templates sach mein karte hain (jhooth nahi).
+// t = title, d = description.
+// ---------------------------------------------------------------------
 const features = [
   { t: "Background music", d: "A soft track plays on your page, with a button so guests can switch it off." },
   { t: "Photo gallery", d: "Your photos in a clean gallery that opens beautifully on every phone." },
@@ -65,6 +122,7 @@ const features = [
   { t: "Free changes", d: "Send corrections any time. Each change is done within 24 hours." },
 ];
 
+// SECTION 7: "How it works" ke 4 steps. t = step ka text, b = chhota badge.
 const steps = [
   { t: "Pick a template and send your name and WhatsApp number.", b: "WhatsApp concierge" },
   { t: "We message you. You send names, events and photos.", b: "English or Hindi" },
@@ -72,7 +130,12 @@ const steps = [
   { t: "You approve, pay and share your link.", b: "Pay after approval" },
 ];
 
-// 10. Journal: the 4 newest English posts from the Admin panel.
+// ---------------------------------------------------------------------
+// SECTION 10: Journal (blog)
+// Admin se aaye posts mein se sirf English wale, sabse naye pehle,
+// maximum 4. "mins" = padhne ka time (200 shabd = 1 minute).
+// Body se HTML tags (<p> wagairah) hata ke shabd ginte hain.
+// ---------------------------------------------------------------------
 const journal = posts
   .filter((p) => p.lang === "en")
   .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
@@ -82,38 +145,66 @@ const journal = posts
     mins: Math.max(1, Math.round(p.body.replace(/<[^>]*>/g, " ").split(/\s+/).filter(Boolean).length / 200)),
   }));
 
+// WhatsApp button ka shuruaati link (baad mein JS occasion ke hisaab se badalta hai).
 const waDefault = whatsappHref("Hello, I would like to build a celebration page.");
 ---
+{/* theme="lux" ka matlab: is page par naya ivory+gold look lagao (BaseLayout isse body par class lagata hai) */}
 <BaseLayout theme="lux" title="Utsav: private websites for your celebrations" description="Beautiful private websites for birthdays, anniversaries and baby welcomes. See a preview first, pay only after you approve. English and Hindi." path="/" nav="home" offer={offer} jsonLd={[organization(), website(), faqPage(faq)]}>
 
-  <!-- 2. Cinema display -->
+  {/* ============ SECTION 2: CINEMA SLIDESHOW ============
+      Heading + badi 16:9 frame jisme slides apne aap badalti hain.
+      Slides ko JS (home-lux.ts) badalta hai; CSS (.lx-slide) animation karti hai. */}
   <section class="lx-hero" id="cinema-showcase">
     <div class="wrap">
+      {/* Upar ka heading wala hissa */}
       <div class="lx-head">
         <div class="lx-over">Bespoke celebration websites</div>
         <h1>Your celebration, on one beautiful page</h1>
         <p class="lx-lead">We build it for you. You share one private link with family and friends.</p>
       </div>
+      {/* data-cinema: JS isi se slideshow ko pehchanta hai */}
       <div class="lx-cinema" data-cinema>
-        <div class="lx-frame">
+        {/* lx-frame-wide: saari slides par screen photo ho to phone par bhi 16:9 */}
+        <div class={`lx-frame ${allScreens ? "lx-frame-wide" : ""}`}>
+          {/* Agar koi template hi nahi hai to ek khaali "coming soon" slide dikhao */}
           {slides.length === 0 ? (
-            <a class="lx-slide is-active" href="/templates/"><span class="lx-art lx-art-empty"><span class="lx-st">Templates are coming soon</span></span></a>
+            <a class="lx-slide is-active" href="/templates/"><span class="lx-art-empty"><span class="lx-st">Templates are coming soon</span></span></a>
           ) : slides.map((s) => (
-            <a class={`lx-slide sw${s.i} ${s.i === 0 ? "is-active" : ""}`} href={s.href} aria-label={`${s.label}: view live demo`} tabindex={s.i === 0 ? undefined : -1}>
-              <span class="lx-art">
-                <span class="lx-copy">
-                  <span class="lx-sl">{s.label}</span>
-                  <span class="lx-st">{s.title}</span>
+            <a class={`lx-slide sw${s.i} ${s.i === 0 ? "is-active" : ""} ${s.screen ? "" : "lx-noimg"}`} href={s.href} aria-label={`${s.label}: view live demo`} tabindex={s.i === 0 ? undefined : -1}>
+              {/* ---- CASE A: screen photo hai : poori slide par full-bleed 16:9 photo ---- */}
+              {s.screen && (
+                <>
+                  {/* Badi photo. Pehli slide "eager" (turant load), baaki "lazy" (zaroorat par). */}
+                  <img class="lx-bg-img" src={s.screen} alt={s.title} width="1600" height="900" loading={s.i === 0 ? "eager" : "lazy"} decoding="async" />
+                  {/* Neeche ka kaala dhundhla parda, taaki safed text photo par saaf padha jaye */}
+                  <span class="lx-vignette" aria-hidden="true"></span>
+                  {/* Photo ke upar neeche-baayen likha naam aur title */}
+                  <span class="lx-copy-overlay">
+                    <span class="lx-sl">{s.label}</span>
+                    <span class="lx-st">{s.title}</span>
+                  </span>
+                </>
+              )}
+              {/* ---- CASE B: screen photo nahi hai : purana design: baayen text, daayen 3 phone ka pankha ---- */}
+              {!s.screen && (
+                <span class="lx-art">
+                  <span class="lx-copy">
+                    <span class="lx-sl">{s.label}</span>
+                    <span class="lx-st">{s.title}</span>
+                  </span>
+                  <span class="lx-fan">
+                    {s.shots.map((src, k) => (
+                      <span class={`lx-ph ph${k}`}><span class="lx-phs"><img src={src} alt="" width="390" height="700" loading={s.i === 0 ? "eager" : "lazy"} decoding="async" /></span></span>
+                    ))}
+                  </span>
                 </span>
-                <span class="lx-fan">
-                  {s.shots.map((src, k) => (
-                    <span class={`lx-ph ph${k}`}><span class="lx-phs"><img src={src} alt="" width="390" height="700" loading={s.i === 0 ? "eager" : "lazy"} decoding="async" /></span></span>
-                  ))}
-                </span>
-              </span>
+              )}
+              {/* Kone ka "View Live Demo" badge (dono cases mein) */}
               <span class="lx-badge">View Live Demo <span aria-hidden="true">↗</span></span>
             </a>
           ))}
+          {/* Neeche ka glass dock: har slide ka ek tab. Sirf 1 se zyada slide ho tabhi dikhta hai.
+              lx-pill = chalta hua rangeen gola jo active tab ke peeche sarakta hai (JS rang bhi badalta hai). */}
           {slides.length > 1 && (
             <div class="lx-dock" role="tablist" aria-label="Choose a demo">
               <span class="lx-pill pg0" aria-hidden="true"></span>
@@ -127,7 +218,9 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
     </div>
   </section>
 
-  <!-- 3. Trust cards -->
+  {/* ============ SECTION 3: TRUST CARDS ============
+      3 chhote cards jo bharosa dete hain. Page khulte hi side se slide hoke aate hain
+      (animation CSS mein: in-r = daayen se, in-l = baayen se). Hatana ho to poora section hata do. */}
   <section class="lx-trust" id="trust-cards">
     <div class="wrap lx-trust-in">
       <div class="lx-tc in-r"><b>Private link</b><span>Not on Google unless you ask</span></div>
@@ -136,7 +229,10 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
     </div>
   </section>
 
-  <!-- 4. Occasions: stacked peek deck -->
+  {/* ============ SECTION 4: OCCASIONS (stack of cards) ============
+      Har occasion ek bada card. Scroll karne par cards ek ke upar ek chipakte (sticky) hain
+      aur neeche wale card ki thodi si jhalak upar dikhti hai. Click par us occasion ke templates khulte hain.
+      d0..d5 class se CSS har card ko thoda alag "top" deti hai (jhalak ke liye). */}
   <section class="lx-sec" id="categories">
     <div class="wrap">
       <div class="lx-sh"><div class="lx-over">Occasions</div><h2>Choose your occasion</h2></div>
@@ -144,12 +240,14 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
         <div class="lx-deck" data-deck>
           {deck.map((d) => (
             <a class={`lx-dc d${d.i}`} href={`/templates/${d.slug}/`} data-dcard>
+              {/* Baayen: text */}
               <span class="lx-dl">
                 <span class="lx-dn">{d.name}</span>
                 <span class="lx-dline">{d.line}</span>
                 <span class="lx-dintro">{d.intro}</span>
                 <span class="lx-dgo">Explore <span aria-hidden="true">→</span></span>
               </span>
+              {/* Daayen: template ki photo; photo na ho to naam ka pehla akshar */}
               <span class="lx-dr">
                 {d.shot ? <img src={d.shot} alt="" width="390" height="700" loading="lazy" decoding="async" /> : <span class="lx-dfb" aria-hidden="true">{d.name.charAt(0)}</span>}
               </span>
@@ -162,7 +260,10 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
     </div>
   </section>
 
-  <!-- 5. Templates -->
+  {/* ============ SECTION 5: TEMPLATES GRID ============
+      Desktop par 3 kolum, phone par 2 kolum. Photo 4:5 ke dabbe mein, upar se dikhti hai.
+      data-scrub: JS scroll ke saath photo ko halka upar-neeche sarkata hai aur card ko slide-in karata hai.
+      Cards ek-ek karke baayen (sx-l) aur daayen (sx-r) se aate hain. */}
   <section class="lx-sec lx-linen" id="templates">
     <div class="wrap">
       <div class="lx-sh"><div class="lx-over">Templates</div><h2>Pick a design you love</h2></div>
@@ -173,6 +274,7 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
               <span class="lx-ci">
                 {t.previews[0] ? <img src={t.previews[0]} alt="" width="390" height="700" loading="lazy" decoding="async" /> : <span class="lx-dfb" aria-hidden="true">{t.demoName.charAt(0)}</span>}
               </span>
+              {/* Card ke neeche: naam, occasion, price */}
               <span class="lx-cb">
                 <span class="lx-cn">{t.manifest.name.en}</span>
                 <span class="lx-cp">{categoryName(t.category)}</span>
@@ -188,7 +290,9 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
     </div>
   </section>
 
-  <!-- 6. Features -->
+  {/* ============ SECTION 6: FEATURES ============
+      6 cards, 2 kolum. Card dabane par daayen kinare par sunehri line upar se neeche tak khinchti hai
+      (sirf animation; card kisi page par nahi le jaata). Data upar "features" list mein hai. */}
   <section class="lx-sec" id="features">
     <div class="wrap">
       <div class="lx-sh"><div class="lx-over">Included</div><h2>Everything on your page</h2></div>
@@ -197,6 +301,7 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
           <button class={`lx-fc ${i % 2 === 0 ? "sx-l" : "sx-r"}`} type="button" data-scrub data-feature>
             <span class="lx-ft">{f.t}</span>
             <span class="lx-fd">{f.d}</span>
+            {/* Yeh patli sunehri line hai jo click par bharti hai */}
             <span class="lx-fline" aria-hidden="true"></span>
           </button>
         ))}
@@ -204,16 +309,20 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
     </div>
   </section>
 
-  <!-- 7. How it works -->
+  {/* ============ SECTION 7: HOW IT WORKS ============
+      4 steps, ek seedhi lambi rail ke saath. Scroll karne par sunehri rail neeche tak bharti jaati hai
+      (JS "--fill" naam ki value 0 se 1 tak badhata hai). Har step mein number ka gola + tile + peeche halka bada number. */}
   <section class="lx-sec lx-linen" id="how-it-works">
     <div class="wrap">
       <div class="lx-sh"><div class="lx-over">How it works</div><h2>Four simple steps</h2></div>
       <ol class="lx-steps" data-rail>
+        {/* lx-track = khaali rail, lx-fill = us par bharne wala sunehra hissa */}
         <span class="lx-track" aria-hidden="true"><span class="lx-fill"></span></span>
         {steps.map((s, i) => (
           <li class="lx-step" data-step>
             <span class="lx-sb">{i + 1}</span>
             <span class="lx-stile">
+              {/* lx-wm = watermark: peeche halka bada "01", "02"... */}
               <span class="lx-wm" aria-hidden="true">{`0${i + 1}`}</span>
               <span class="lx-stt">{s.t}</span>
               <span class="lx-micro">{s.b}</span>
@@ -224,7 +333,10 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
     </div>
   </section>
 
-  <!-- 8. Enquiry or WhatsApp -->
+  {/* ============ SECTION 8: ENQUIRY / WHATSAPP ============
+      Do raaste: (1) "Request free 24h preview" : /enquiry/ ka form (wahan consent aur Turnstile hai),
+      (2) WhatsApp button. Dropdown se occasion chuno to WhatsApp ka message us hisaab se badal jaata hai
+      (yeh kaam home-lux.ts mein hai). data-occ / data-wa: JS inhe isi naam se dhoondhta hai. */}
   <section class="lx-sec" id="enquiry">
     <div class="wrap">
       <div class="lx-enq">
@@ -240,6 +352,7 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
             <option value="">Something else</option>
           </select>
           <a class="lx-btn lx-btn-p" href="/enquiry/">Request free 24h preview</a>
+          {/* data-wa-digits: owner ka WhatsApp number (settings se). Number na ho to link nahi badalta. */}
           <a class="lx-btn lx-btn-wa" href={waDefault} data-wa data-wa-digits={SITE.whatsappDigits} rel="noopener">Chat on WhatsApp</a>
           <p class="lx-fine">The enquiry form asks only your name and WhatsApp number.</p>
         </div>
@@ -247,7 +360,10 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
     </div>
   </section>
 
-  <!-- 9. FAQ -->
+  {/* ============ SECTION 9: FAQ ============
+      Sawal par click karo to jawab khulta hai (ek time par ek hi). Data upar "faq" list se aata hai.
+      aria-expanded / aria-controls = screen reader aur keyboard wale logon ke liye.
+      Jawab wala dabba (.lx-a): CSS usse height 0 se apni height tak kholti hai. */}
   <section class="lx-sec lx-linen" id="faq">
     <div class="wrap lx-narrow">
       <div class="lx-sh"><div class="lx-over">Questions</div><h2>Questions and answers</h2></div>
@@ -262,7 +378,9 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
     </div>
   </section>
 
-  <!-- 10. Journal -->
+  {/* ============ SECTION 10: JOURNAL (BLOG) ============
+      Admin panel se publish hue 4 naye English articles. Agar ek bhi nahi hai to poora section chhupa rehta hai.
+      Cover photo na ho to title ka pehla akshar dikhta hai. Topic ke "-" ko space banate hain. */}
   {journal.length > 0 && (
     <section class="lx-sec" id="blogs">
       <div class="wrap">
@@ -283,6 +401,7 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
     </section>
   )}
 
+  {/* Saari animations aur clicks yahan se chalte hain. Yeh JS file na chale to bhi page ka content dikhta rahega. */}
   <script>
     import "../scripts/home-lux";
   </script>

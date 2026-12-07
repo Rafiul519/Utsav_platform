@@ -29,6 +29,8 @@ export interface CatalogTemplate {
   tone: string;
   /** Pictures for the card slideshow, in order (max 4). Your own files in templates/<slug>/previews/ win; else the made ones. */
   previews: string[];
+  /** Wide 16:9 picture for the homepage slideshow, or null if none was added yet. File: apps/showroom/public/screens/<slug>.jpg (or .jpeg/.png/.webp). */
+  screen: string | null;
   /** Name shown on the fallback mini phone, taken from the demo data (fixtures/en.json title). */
   demoName: string;
   /** Lowest GUIDE price that is real (not a bracketed placeholder, above 0). null = none verified yet. */
@@ -54,6 +56,15 @@ function previewUrls(slug: string): string[] {
     if (files.length) return files.slice(0, 4).map((f) => `/previews/${slug}/${f}`);
   }
   return [];
+}
+
+/** Homepage slideshow picture (16:9). Separate from the phone previews on purpose: it is a wide "screen" shot, not a phone shot. */
+function screenUrl(slug: string): string | null {
+  for (const ext of ["jpg", "jpeg", "png", "webp"]) {
+    if (existsSync(join(ROOT, "apps", "showroom", "public", "screens", `${slug}.${ext}`)))
+      return `/screens/${slug}.${ext}`;
+  }
+  return null;
 }
 
 /** Prices typed in the Admin panel (Pricing page). They replace the starter prices of pricing.json for that template. */
@@ -122,6 +133,7 @@ export function loadCatalog() {
       },
       tone: TONES[templates.length % TONES.length] ?? "rose",
       previews: previewUrls(manifest.slug),
+      screen: screenUrl(manifest.slug),
       demoName: String((fixturesEn as Record<string, unknown>).title ?? manifest.name.en),
       startingPrice: prices.length ? Math.min(...prices) : null,
     });
