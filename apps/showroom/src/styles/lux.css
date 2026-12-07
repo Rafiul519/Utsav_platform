@@ -204,7 +204,7 @@
   position: absolute;
   inset: -12px;
   border-radius: 38px;
-  background: radial-gradient(circle at 50% 45%, rgba(243, 207, 164, 0.28), transparent 70%);
+  background: radial-gradient(circle at 50% 45%, var(--aura), transparent 70%);
   filter: blur(26px);
   z-index: 0;
   pointer-events: none; /* glow par click na ruke */
@@ -271,43 +271,6 @@
 .lx-slide.is-active .lx-bg-img {
   transform: scale(1);
 }
-/* Neeche ka kaala dhundhla parda: photo ke upar safed text padhne layak banata hai */
-.lx-vignette {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(15, 12, 10, 0.16) 0%,
-    rgba(15, 12, 10, 0.04) 40%,
-    rgba(15, 12, 10, 0.55) 75%,
-    rgba(15, 12, 10, 0.85) 100%
-  );
-  pointer-events: none;
-}
-/* Photo ke upar neeche-baayen ka text (naam + title). bottom: 78px = dock ke upar jagah chhodi hai */
-.lx-copy-overlay {
-  position: absolute;
-  left: 36px;
-  right: 36px;
-  bottom: 78px;
-  z-index: 2;
-  display: grid;
-  gap: 6px;
-  pointer-events: none;
-}
-.lx-copy-overlay .lx-sl {
-  font: 600 11px/1 var(--font-body);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: #f3cfa4;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
-}
-.lx-copy-overlay .lx-st {
-  font: 600 clamp(20px, 3.6vw, 40px) / 1.1 var(--font-head);
-  letter-spacing: -0.02em;
-  color: #ffffff;
-  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
-}
 /* Jab koi template hi na ho: "coming soon" slide ka beech wala text */
 .lx-art-empty {
   position: absolute;
@@ -338,8 +301,8 @@
   display: grid;
   gap: 10px;
 }
-/* Label (chhota capital) aur title (bada serif). Yeh dono photo wale case mein bhi use hote hain,
-   wahan upar .lx-copy-overlay unka rang safed kar deta hai. */
+/* Label (chhota capital) aur title (bada serif): sirf fallback slide (jisme screen photo nahi) mein dikhte hain
+   aur unka rang gehra rehta hai. */
 .lx-sl {
   font: 600 11px/1 var(--font-body);
   letter-spacing: 0.22em;
@@ -387,30 +350,16 @@
 .lx-ph.ph1 { transform: translate(-50%, -54%); z-index: 2; }
 .lx-ph.ph2 { transform: translate(30%, -50%) rotate(7deg); }
 
-/* "View Live Demo" badge: kone mein, shishe jaisa (glass) */
-.lx-badge {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  z-index: 3;
-  padding: 10px 16px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  font: 600 13px/1 var(--font-body);
-  color: var(--wine);
-  box-shadow: 0 8px 20px rgba(28, 25, 23, 0.14);
-  transition: transform 0.3s ease, background 0.3s ease;
+/* ----- Neeche ka glass dock (occasion ke tabs) ----- */
+/* Rang jo JS har slide ki photo se nikalta hai. @property se browser inke beech smooth badlav (transition) kar paata hai.
+   --aura = peeche ka glow, --t1 / --t2 = pill ka halka aur gehra pastel. Photo na ho to champagne default. */
+@property --aura { syntax: "<color>"; inherits: true; initial-value: rgba(243, 207, 164, 0.3); }
+@property --t1 { syntax: "<color>"; inherits: true; initial-value: #fff6eb; }
+@property --t2 { syntax: "<color>"; inherits: true; initial-value: #f3cfa4; }
+.lx-cinema {
+  transition: --aura 0.8s ease, --t1 0.8s ease, --t2 0.8s ease;
 }
-.lx-slide:hover .lx-badge {
-  transform: translateY(-1px);
-  background: #ffffff;
-}
-
-/* ----- Neeche ka glass dock (slide ke tabs) ----- */
-/* Frame ke neeche beech mein tairta hua shishe jaisa patta */
+/* Frame ke neeche beech mein tairta hua shishe jaisa capsule. Tabs zyada hon to dock side mein scroll hota hai. */
 .lx-dock {
   position: absolute;
   left: 50%;
@@ -420,19 +369,21 @@
   display: flex;
   gap: 2px;
   padding: 5px;
-  border-radius: 999px;
-  background: rgba(255, 253, 249, 0.76);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border-radius: 9999px;
+  background: rgba(255, 252, 247, 0.88);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
   box-shadow:
     0 10px 28px rgba(28, 25, 23, 0.18),
     0 0 0 1px rgba(255, 255, 255, 0.85),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
   max-width: calc(100% - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-/* Pill = active tab ke peeche sarakne wala rangeen gola.
-   JS --x (kitna baayen) aur --w (kitna chauda) set karta hai; transition se woh sarakta hai.
-   Class pg0..pg3 se uska rang slide ke saath badalta hai. */
+.lx-dock::-webkit-scrollbar { display: none; }
+/* Pill: active tab ke peeche sarakne wala gola. JS --x (kitna baayen) aur --w (kitna chauda) set karta hai.
+   0.55s ka smooth "glide". Rang photo ke hisaab se (--t1, --t2). Patli champagne-gold border. */
 .lx-pill {
   position: absolute;
   top: 5px;
@@ -440,53 +391,54 @@
   left: 0;
   width: var(--w, 0px);
   transform: translateX(var(--x, 0px));
-  border-radius: 999px;
-  background: linear-gradient(135deg, #fff6eb 0%, #f3cfa4 100%);
-  box-shadow:
-    0 4px 16px rgba(243, 207, 164, 0.65),
-    inset 0 1px 1px rgba(255, 255, 255, 0.95);
+  border-radius: 9999px;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--t1), var(--t2));
+  border: 1px solid rgba(180, 130, 70, 0.28);
+  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.9);
   transition:
-    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.5s ease,
-    box-shadow 0.5s ease;
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.lx-pill.pg0 {
-  background: linear-gradient(135deg, #fff6eb 0%, #f3cfa4 100%);
-  box-shadow: 0 4px 16px rgba(243, 207, 164, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+/* Pill ke andar neeche ki patli (1.5px) progress line. 4.5 second mein bharti hai; bharte hi JS agli slide dikhata hai.
+   Class "run" lagne par chalti hai. Mouse upar ho to ruk jaati hai (cinema par is-hold). */
+.lx-pill::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: rgba(28, 25, 23, 0.55);
+  transform: scaleX(0);
+  transform-origin: left;
 }
-.lx-pill.pg1 {
-  background: linear-gradient(135deg, #f5edff 0%, #d8b4fe 100%);
-  box-shadow: 0 4px 16px rgba(216, 180, 254, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+.lx-pill.run::after {
+  animation: lx-prog 4.5s linear forwards;
 }
-.lx-pill.pg2 {
-  background: linear-gradient(135deg, #eef9f1 0%, #a7f3d0 100%);
-  box-shadow: 0 4px 16px rgba(167, 243, 208, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+.lx-cinema.is-hold .lx-pill.run::after {
+  animation-play-state: paused;
 }
-.lx-pill.pg3 {
-  background: linear-gradient(135deg, #fff0f3 0%, #fda4af 100%);
-  box-shadow: 0 4px 16px rgba(253, 164, 175, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
-}
-/* Ek tab (button). Pill uske peeche dikhti hai isliye background transparent. */
+@keyframes lx-prog { to { transform: scaleX(1); } }
+/* Ek tab (button): inactive medium, active bold. Pill uske peeche dikhti hai isliye background transparent. */
 .lx-tab {
   position: relative;
   z-index: 1;
+  flex: none;
   min-height: var(--tap);
-  padding: 0 16px;
+  padding: 0 18px;
   border: 0;
   background: transparent;
-  border-radius: 999px;
-  font: 600 13px/1 var(--font-body);
-  color: var(--muted);
+  border-radius: 9999px;
+  font: 500 14px/1 var(--font-body);
+  color: #292524;
   cursor: pointer;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 190px;
   transition: color 0.35s ease;
 }
 .lx-tab.is-active {
-  color: var(--wine);
+  color: #14110f;
+  font-weight: 700;
 }
 
 /* =====================================================================
@@ -1062,14 +1014,10 @@
   .lx-hero { padding-top: 24px; }
   /* Phone par bhi frame hamesha 16:9 (YouTube jaisa) rehta hai. */
   .lx-frame { aspect-ratio: 16 / 9; border-radius: 20px; }
-  /* Photo ke upar ka text chhota: label + title (18px), dock ke theek upar */
-  .lx-copy-overlay { left: 16px; right: 16px; bottom: 62px; gap: 2px; }
-  .lx-copy-overlay .lx-st { font-size: 18px; }
-  .lx-badge { top: 12px; right: 12px; padding: 8px 12px; font-size: 12px; }
   /* Dock phone par chhota: patli patti, chhote tab, neeche ke kone ke paas */
   .lx-dock { bottom: 10px; padding: 4px; }
   .lx-pill { top: 4px; bottom: 4px; }
-  .lx-tab { min-height: 40px; padding: 0 12px; font-size: 12px; max-width: 110px; }
+  .lx-tab { min-height: 40px; padding: 0 14px; font-size: 13px; }
   /* Fallback (jis slide par screen photo nahi): 16:9 mein 3 phone nahi samaate,
      isliye phone par sirf text beech mein dikhta hai. Screen photo lagte hi yeh hissa kaam ka nahi rehta. */
   .lx-noimg .lx-fan { display: none; }
@@ -1086,5 +1034,6 @@
   .lx-js .sx-r { opacity: 1; transform: none; }
   .lx-art { transform: none; }
   .lx-bg-img { transform: none; }
+  .lx-cinema { transition: none; }
   .lx-ci img { transform: none; }
 }

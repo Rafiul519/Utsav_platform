@@ -58,24 +58,37 @@ const faq = [
 
 // ---------------------------------------------------------------------
 // SECTION 2: Cinema slideshow (sabse upar badi 16:9 slideshow)
-// Pehle 4 templates lete hain. Har slide click karne par us template ka
-// live demo kholti hai (/demo/<slug>/).
+// Dock ke tabs = OCCASIONS (Birthday, Anniversary, Wedding...). Jis occasion mein kam se kam
+// 1 template hai wahi tab banta hai, isliye naya occasion + template aate hi tab apne aap badh jaata hai
+// (maximum 6). Har tab ki slide us occasion ka ek template dikhati hai (jiske paas screen photo ho wo pehle).
+// Slide par click karne par us template ka DETAILS page khulta hai (/templates/<occasion>/<slug>/),
+// seedha demo nahi. Demo ka button details page par hai.
+//
+// Agar abhi sirf 1 hi occasion mein templates hain, to tab ek-hi hota aur slideshow bekaar lagti.
+// Isliye tab tak tabs us occasion ke alag-alag templates ke naam se bante hain (maximum 4).
+//
 //   screen = badi 16:9 "screen" photo. Yeh phone-preview se ALAG file hai:
 //            apps/showroom/public/screens/<template-slug>.jpg
 //            Photo na ho to null aata hai, aur slide purane phone-pankhe (fan) wale
 //            design par chali jaati hai, taaki kuch toota hua na dikhe.
 //   shots  = us template ki 3 phone screenshots (sirf fallback ke liye).
 // ---------------------------------------------------------------------
-const slides = templates.slice(0, 4).map((t, i) => ({
+const groups = categories.map((c) => templatesIn(c.slug)).filter((l) => l.length > 0);
+const byOccasion = groups.length >= 2;
+const reps: { t: CatalogTemplate; label: string }[] = byOccasion
+  ? groups.slice(0, 6).map((l) => {
+      const t = l.find((x) => x.screen) ?? (l[0] as CatalogTemplate);
+      return { t, label: categoryName(t.category) };
+    })
+  : templates.slice(0, 4).map((t) => ({ t, label: t.manifest.name.en }));
+const slides = reps.map(({ t, label }, i) => ({
   i,
-  href: `/demo/${t.slug}/`,
-  label: t.manifest.name.en,
+  href: `/templates/${t.category}/${t.slug}/`,
+  label,
   title: t.demoName,
   screen: t.screen,
   shots: t.previews.slice(0, 3),
 }));
-// Agar SAARI slides ke paas screen photo hai, tab frame 16:9 rehta hai (phone par bhi).
-// Warna phone par frame lamba (4:5) hota hai taaki fallback ke phone-pankhe aaraam se aayein.
 const allScreens = slides.length > 0 && slides.every((s) => s.screen);
 
 // ---------------------------------------------------------------------
@@ -170,20 +183,10 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
           {slides.length === 0 ? (
             <a class="lx-slide is-active" href="/templates/"><span class="lx-art-empty"><span class="lx-st">Templates are coming soon</span></span></a>
           ) : slides.map((s) => (
-            <a class={`lx-slide sw${s.i} ${s.i === 0 ? "is-active" : ""} ${s.screen ? "" : "lx-noimg"}`} href={s.href} aria-label={`${s.label}: view live demo`} tabindex={s.i === 0 ? undefined : -1}>
-              {/* ---- CASE A: screen photo hai : poori slide par full-bleed 16:9 photo ---- */}
+            <a class={`lx-slide sw${s.i} ${s.i === 0 ? "is-active" : ""} ${s.screen ? "" : "lx-noimg"}`} href={s.href} aria-label={`${s.label}: ${s.title}. View template details`} tabindex={s.i === 0 ? undefined : -1}>
+              {/* ---- CASE A: screen photo hai : slide par SIRF photo (koi text ya badge nahi) ---- */}
               {s.screen && (
-                <>
-                  {/* Badi photo. Pehli slide "eager" (turant load), baaki "lazy" (zaroorat par). */}
-                  <img class="lx-bg-img" src={s.screen} alt={s.title} width="1600" height="900" loading={s.i === 0 ? "eager" : "lazy"} decoding="async" />
-                  {/* Neeche ka kaala dhundhla parda, taaki safed text photo par saaf padha jaye */}
-                  <span class="lx-vignette" aria-hidden="true"></span>
-                  {/* Photo ke upar neeche-baayen likha naam aur title */}
-                  <span class="lx-copy-overlay">
-                    <span class="lx-sl">{s.label}</span>
-                    <span class="lx-st">{s.title}</span>
-                  </span>
-                </>
+                <img class="lx-bg-img" src={s.screen} alt={`${s.label}: ${s.title}`} width="1600" height="900" loading={s.i === 0 ? "eager" : "lazy"} decoding="async" />
               )}
               {/* ---- CASE B: screen photo nahi hai : purana design: baayen text, daayen 3 phone ka pankha ---- */}
               {!s.screen && (
@@ -199,15 +202,14 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
                   </span>
                 </span>
               )}
-              {/* Kone ka "View Live Demo" badge (dono cases mein) */}
-              <span class="lx-badge">View Live Demo <span aria-hidden="true">↗</span></span>
             </a>
           ))}
-          {/* Neeche ka glass dock: har slide ka ek tab. Sirf 1 se zyada slide ho tabhi dikhta hai.
-              lx-pill = chalta hua rangeen gola jo active tab ke peeche sarakta hai (JS rang bhi badalta hai). */}
+          {/* Neeche ka glass dock: har slide ka ek tab (occasion ka naam). Sirf 1 se zyada slide ho tabhi dikhta hai.
+              lx-pill = active tab ke peeche sarakta hua gola. Isi ke andar ki patli line (progress) bharti hai,
+              aur bharte hi agli slide aa jaati hai. Pill ka rang aur peeche ka glow photo ke rang se milta hai (JS). */}
           {slides.length > 1 && (
-            <div class="lx-dock" role="tablist" aria-label="Choose a demo">
-              <span class="lx-pill pg0" aria-hidden="true"></span>
+            <div class="lx-dock" role="tablist" aria-label="Choose an occasion">
+              <span class="lx-pill" aria-hidden="true"></span>
               {slides.map((s) => (
                 <button class={`lx-tab ${s.i === 0 ? "is-active" : ""}`} type="button" role="tab" aria-selected={s.i === 0 ? "true" : "false"} data-slide={s.i}>{s.label}</button>
               ))}

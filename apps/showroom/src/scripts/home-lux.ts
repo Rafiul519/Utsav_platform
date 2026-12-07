@@ -2,7 +2,8 @@
 // home-lux.ts : homepage ka JavaScript (browser mein chalta hai)
 //
 // HTML (index.astro) sirf dhancha banata hai. Yeh file use "zinda" banati hai:
-//   1) Cinema slideshow: slides apne aap badalna, tabs click, phone par swipe
+//   1) Cinema slideshow: slides apne aap badalna (pill ki progress line bharte hi), tabs click, swipe,
+//      aur photo ke rang se pill/glow ka rang
 //   2) Cards ka side se slide-in hona
 //   3) Feature card click par sunehri line
 //   4) FAQ khulna/band hona
@@ -32,24 +33,83 @@ const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 // ---------------------------------------------------------------------
 const cinema = document.querySelector<HTMLElement>("[data-cinema]");
 if (cinema) {
-  // Saari slides, saare tabs, rangeen gola (pill), aur bahar ka frame (swipe ke liye).
+  // Saari slides, saare tabs, dock, pill (active tab ke peeche ka gola), aur bahar ka frame (swipe ke liye).
   const slides = [...cinema.querySelectorAll<HTMLElement>(".lx-slide")];
   const tabs = [...cinema.querySelectorAll<HTMLButtonElement>(".lx-tab")];
+  const dock = cinema.querySelector<HTMLElement>(".lx-dock");
   const pill = cinema.querySelector<HTMLElement>(".lx-pill");
   const frameEl = cinema.querySelector<HTMLElement>(".lx-frame");
   let cur = 0; // abhi kaun si slide dikh rahi hai (0 = pehli)
-  let hold = false; // true ho to auto-slide ruk jaata hai (mouse upar ho tab)
 
-  // Gola active tab ke peeche le jaata hai.
-  // --x = tab kitna baayen se hai, --w = tab kitna chauda hai. CSS inhe use karke gola sarkati hai.
-  // Class "pg0..pg3" se gole ka rang bhi slide ke saath badalta hai (rang CSS mein likhe hain).
+  // ---- Photo ka rang nikalna (aura + pill ke pastel ke liye) ----
+  // Har photo ko 8x8 pixel ke chhote canvas par chhota karke saare pixel ka average rang lete hain.
+  // Yeh sirf apni site ki photo par chalta hai (alag site ki photo par canvas block ho jaata hai; tab default champagne rehta hai).
+  const tints: ([number, number, number] | null)[] = slides.map(() => null);
+  const readTint = (img: HTMLImageElement, i: number) => {
+    try {
+      const c = document.createElement("canvas");
+      c.width = 8;
+      c.height = 8;
+      const g = c.getContext("2d");
+      if (!g) return;
+      g.drawImage(img, 0, 0, 8, 8);
+      const d = g.getImageData(0, 0, 8, 8).data;
+      let r = 0;
+      let gr = 0;
+      let b = 0;
+      for (let k = 0; k < d.length; k += 4) {
+        r += d[k] ?? 0;
+        gr += d[k + 1] ?? 0;
+        b += d[k + 2] ?? 0;
+      }
+      const n = d.length / 4;
+      tints[i] = [Math.round(r / n), Math.round(gr / n), Math.round(b / n)];
+      if (i === cur) applyTint();
+    } catch {
+      // canvas se padh nahi paye: koi baat nahi, default rang rehta hai
+    }
+  };
+  slides.forEach((s, i) => {
+    const img = s.querySelector<HTMLImageElement>(".lx-bg-img");
+    if (!img) return;
+    if (img.complete && img.naturalWidth > 0) readTint(img, i);
+    else img.addEventListener("load", () => readTint(img, i), { once: true });
+  });
+  // mix(rang, safed, hissa): rang ko safed ki taraf khinchta hai. Jitna bada hissa utna halka pastel.
+  const mix = (c: number[], w: number) =>
+    `rgb(${c.map((v) => Math.round(v + (255 - v) * w)).join(",")})`;
+  const applyTint = () => {
+    const c = tints[cur];
+    if (!c) return;
+    cinema.style.setProperty("--aura", `rgba(${c[0]},${c[1]},${c[2]},0.4)`); // peeche ka glow
+    cinema.style.setProperty("--t1", mix(c, 0.85)); // pill ka halka pastel
+    cinema.style.setProperty("--t2", mix(c, 0.55)); // pill ka gehra pastel
+  };
+
+  // ---- Pill ko active tab ke peeche le jaana ----
+  // --x = tab kitna baayen se hai, --w = tab kitna chauda hai. CSS inhe use karke pill sarkati hai.
   const movePill = () => {
     const t = tabs[cur];
     if (!pill || !t) return;
     pill.style.setProperty("--x", `${t.offsetLeft}px`);
     pill.style.setProperty("--w", `${t.offsetWidth}px`);
-    pill.className = `lx-pill pg${cur % 4}`;
+    // Tabs zyada hon aur dock scroll ho raha ho to active tab ko dock ke beech mein laao
+    if (dock) dock.scrollTo({ left: t.offsetLeft - (dock.clientWidth - t.offsetWidth) / 2, behavior: reduce ? "auto" : "smooth" });
   };
+
+  // ---- Progress line (pill ke andar) ----
+  // CSS class "run" lagte hi 4.5 second ki line bharna shuru karti hai. Bharte hi "animationend" aata hai
+  // aur hum agli slide dikhate hain: isliye line aur slide ka badalna hamesha ek saath rehta hai.
+  // "Motion kam" setting wale ke liye auto-slide band hai (sirf tab se badalta hai).
+  const restartProgress = () => {
+    if (!pill || reduce || slides.length < 2) return;
+    pill.classList.remove("run");
+    void pill.offsetWidth; // reflow trick: browser animation ko dobara shuru karta hai
+    pill.classList.add("run");
+  };
+  pill?.addEventListener("animationend", (e) => {
+    if ((e as AnimationEvent).animationName === "lx-prog") show(cur + 1);
+  });
 
   // Slide number n dikhao. Aakhri ke baad wapas pehli par (gol ghoomta hai).
   const show = (n: number) => {
@@ -65,9 +125,11 @@ if (cinema) {
       b.setAttribute("aria-selected", i === cur ? "true" : "false");
     });
     movePill();
+    applyTint();
+    restartProgress();
   };
 
-  // Tab par click -> wahi slide. preventDefault/stopPropagation: click kisi aur link tak na pahunche.
+  // Tab par click -> wahi slide.
   tabs.forEach((b, i) =>
     b.addEventListener("click", (e) => {
       e.preventDefault();
@@ -75,10 +137,12 @@ if (cinema) {
       show(i);
     }),
   );
-  // Screen ka size ya font badle to gole ki jagah dobara naapo.
+  // Screen ka size ya font badle to pill ki jagah dobara naapo.
   window.addEventListener("resize", movePill);
   document.fonts?.ready.then(movePill);
   movePill();
+  applyTint();
+  restartProgress();
 
   // Phone par swipe: ungli baayen khinchi to agli slide, daayen khinchi to pichli.
   // 40 pixel se kam hilne ko swipe nahi maante (galti se chhoo gaya ho sakta hai).
@@ -101,17 +165,13 @@ if (cinema) {
     );
   }
 
-  // Auto-slide: har 4.5 second mein agli slide.
-  // Mouse ya keyboard focus upar ho, ya tab chhupa ho, tab nahi badalti.
-  if (slides.length > 1 && !reduce) {
-    cinema.addEventListener("mouseenter", () => (hold = true));
-    cinema.addEventListener("mouseleave", () => (hold = false));
-    cinema.addEventListener("focusin", () => (hold = true));
-    cinema.addEventListener("focusout", () => (hold = false));
-    window.setInterval(() => {
-      if (!hold && !document.hidden) show(cur + 1);
-    }, 4500);
-  }
+  // Mouse ya keyboard focus slideshow par ho to progress line ruk jaati hai (CSS: .is-hold),
+  // aur hatne par wahin se chalti hai. Tab chhupa ho tab bhi browser animation rok deta hai.
+  const hold = (on: boolean) => cinema.classList.toggle("is-hold", on);
+  cinema.addEventListener("mouseenter", () => hold(true));
+  cinema.addEventListener("mouseleave", () => hold(false));
+  cinema.addEventListener("focusin", () => hold(true));
+  cinema.addEventListener("focusout", () => hold(false));
 }
 
 // ---------------------------------------------------------------------
