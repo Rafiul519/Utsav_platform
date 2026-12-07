@@ -1060,20 +1060,22 @@
    ===================================================================== */
 @media (max-width: 720px) {
   .lx-hero { padding-top: 24px; }
-  /* Jab saari slides par screen photo ho (lx-frame-wide) to frame 4:3 hota hai: phone ki chhoti
-     chaudai mein 16:9 itna patla ho jaata hai ki neeche ka dock title ko dhak deta hai. Photo cover se fit hoti hai.
-     Warna (fallback phone-pankha) frame lamba 4:5 hota hai taaki 3 phone aaraam se aayein. */
-  .lx-frame { aspect-ratio: 4 / 5; border-radius: 22px; }
-  .lx-frame.lx-frame-wide { aspect-ratio: 4 / 3; }
-  /* Fallback design: text upar, phone neeche (ek kolum) */
-  .lx-art { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: 58px 6% 76px; gap: 0; align-items: start; }
-  .lx-copy { text-align: center; }
-  .lx-fan { height: 100%; }
-  .lx-ph { width: 38%; }
-  /* Photo wale case mein phone par text chhota aur dock ke upar */
-  .lx-copy-overlay { left: 16px; right: 16px; bottom: 76px; }
+  /* Phone par bhi frame hamesha 16:9 (YouTube jaisa) rehta hai. */
+  .lx-frame { aspect-ratio: 16 / 9; border-radius: 20px; }
+  /* Photo ke upar ka text chhota: label + title (18px), dock ke theek upar */
+  .lx-copy-overlay { left: 16px; right: 16px; bottom: 62px; gap: 2px; }
+  .lx-copy-overlay .lx-st { font-size: 18px; }
   .lx-badge { top: 12px; right: 12px; padding: 8px 12px; font-size: 12px; }
-  .lx-tab { padding: 0 12px; font-size: 12px; max-width: 110px; }
+  /* Dock phone par chhota: patli patti, chhote tab, neeche ke kone ke paas */
+  .lx-dock { bottom: 10px; padding: 4px; }
+  .lx-pill { top: 4px; bottom: 4px; }
+  .lx-tab { min-height: 40px; padding: 0 12px; font-size: 12px; max-width: 110px; }
+  /* Fallback (jis slide par screen photo nahi): 16:9 mein 3 phone nahi samaate,
+     isliye phone par sirf text beech mein dikhta hai. Screen photo lagte hi yeh hissa kaam ka nahi rehta. */
+  .lx-noimg .lx-fan { display: none; }
+  .lx-noimg .lx-art { grid-template-columns: 1fr; padding: 0 8% 40px; text-align: center; }
+  .lx-noimg .lx-st { font-size: 22px; }
+}
 }
 
 /* =====================================================================
