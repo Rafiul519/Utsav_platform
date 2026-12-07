@@ -87,7 +87,6 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
 <BaseLayout theme="lux" title="Utsav: private websites for your celebrations" description="Beautiful private websites for birthdays, anniversaries and baby welcomes. See a preview first, pay only after you approve. English and Hindi." path="/" nav="home" offer={offer} jsonLd={[organization(), website(), faqPage(faq)]}>
 
   <!-- 2. Cinema display -->
-  <!-- 2. Cinema display -->
   <section class="lx-hero" id="cinema-showcase">
     <div class="wrap">
       <div class="lx-head">
@@ -98,24 +97,19 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
       <div class="lx-cinema" data-cinema>
         <div class="lx-frame">
           {slides.length === 0 ? (
-            <a class="lx-slide is-active" href="/templates/"><span class="lx-art-empty"><span class="lx-st">Templates are coming soon</span></span></a>
+            <a class="lx-slide is-active" href="/templates/"><span class="lx-art lx-art-empty"><span class="lx-st">Templates are coming soon</span></span></a>
           ) : slides.map((s) => (
             <a class={`lx-slide sw${s.i} ${s.i === 0 ? "is-active" : ""}`} href={s.href} aria-label={`${s.label}: view live demo`} tabindex={s.i === 0 ? undefined : -1}>
-              {s.shots[0] && (
-                <img
-                  class="lx-bg-img"
-                  src={s.shots[0]}
-                  alt={s.title}
-                  width="1600"
-                  height="900"
-                  loading={s.i === 0 ? "eager" : "lazy"}
-                  decoding="async"
-                />
-              )}
-              <span class="lx-vignette" aria-hidden="true"></span>
-              <span class="lx-copy-overlay">
-                <span class="lx-sl">{s.label}</span>
-                <span class="lx-st">{s.title}</span>
+              <span class="lx-art">
+                <span class="lx-copy">
+                  <span class="lx-sl">{s.label}</span>
+                  <span class="lx-st">{s.title}</span>
+                </span>
+                <span class="lx-fan">
+                  {s.shots.map((src, k) => (
+                    <span class={`lx-ph ph${k}`}><span class="lx-phs"><img src={src} alt="" width="390" height="700" loading={s.i === 0 ? "eager" : "lazy"} decoding="async" /></span></span>
+                  ))}
+                </span>
               </span>
               <span class="lx-badge">View Live Demo <span aria-hidden="true">↗</span></span>
             </a>
@@ -132,7 +126,6 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
       </div>
     </div>
   </section>
-
 
   <!-- 3. Trust cards -->
   <section class="lx-trust" id="trust-cards">
