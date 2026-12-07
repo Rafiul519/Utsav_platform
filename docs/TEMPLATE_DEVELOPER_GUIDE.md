@@ -1,6 +1,6 @@
 # Utsav Template Developer Guide
 
-Yeh ek file hi kaafi hai. Aapko poora repo nahi chahiye. Is guide + `check-template.mjs` (saath mein di gayi) se aap ek naya template bana sakte ho jo platform par bina error chalega.
+Yeh ek file hi kaafi hai. Aapko poora repo nahi chahiye. Is guide + `check-template.mjs` (saath mein di gayi) se aap ek naya template (aur zaroorat ho to naya occasion) bana sakte ho jo platform par bina error chalega. Aakhir mein ek zip dena hai: uska exact naksha section 10 mein hai.
 
 **Aap kya banaoge:** ek folder `templates/<slug>/` jisme 7 files hongi. **Aap kya nahi karoge:** koi server code, database, API call, deploy. Woh platform ka kaam hai.
 
@@ -42,7 +42,7 @@ Optional: `assets/` folder (images/fonts template ki apni). Folder ka naam = `sl
 |---|---|
 | slug | folder naam ke barabar, `a-z 0-9 -` |
 | name | `{ "en": "...", "hi": "..." }` dono bharna zaroori |
-| category | `birthday`, `baby`, `anniversary` mein se ek. Naya category chahiye to platform owner se pucho |
+| category | `birthday`, `baby`, `anniversary` mein se ek. Naya occasion chahiye to section 11 padho: wo bhi aap hi zip mein bhej sakte ho |
 | version | `1.0.0` jaisa. **Har baar CSS/JS/render badlo to version badhao** (naya version = naya folder customer site par, purana cache nahi atakta) |
 | languages | `["en"]`, `["hi"]` ya `["en","hi"]` |
 | platformApi | abhi `1` |
@@ -191,6 +191,8 @@ npm install esbuild
 node check-template.mjs templates/<slug>
 ```
 
+(Checker `templates/` ke bagal wale `categories/` aur `screens/` folder bhi dekhta hai, agar aapne daale hon. Section 10 mein zip ka naksha hai.)
+
 Yeh platform ke wahi rules chalata hai (manifest, fixtures, source rules, render, CSP, hostile-text) aur har galti simple bhasha mein batata hai. Last mein `preview/en.html` aur `preview/hi.html` banata hai. Dekhne ke liye:
 
 ```bash
@@ -203,22 +205,83 @@ npx serve preview     # phir browser mein /en.html aur /hi.html kholo
 
 ## 10. Hand-over (platform owner ko kya do)
 
-1. `templates/<slug>/` folder (7 files + optional `assets/`)
-2. Screenshot: desktop + mobile, English + Hindi
-3. Ek line: kitne photos best lagte hain, kaun se fields zaroori hain
-4. `check-template.mjs` ka output jisme `ALL CHECKS PASSED` ho
+**Ek hi zip dena, is naksha ke saath** (zip ke andar sidhe yeh folder dikhne chahiye):
 
-5. (Optional) Showroom card ke liye `templates/<slug>/previews/` folder mein 2-4 images ya GIF (jpg/png/webp/gif, mobile shape 390x700 best). Card mein yeh apne aap left-swipe slideshow ki tarah dikhengi. Folder na ho to platform demo se khud screenshots banata hai.
+```
+templates/<slug>/            (7 files + optional assets/ + optional previews/)
+categories/<naya-slug>/      (SIRF jab naya occasion bana rahe ho: section 11)
+  category.json
+  cover.webp
+screens/<slug>.jpg           (homepage slideshow ki badi photo: section 12)
+```
+
+Saath mein yeh bhi bhejo:
+1. Screenshot: desktop + mobile, English + Hindi
+2. Ek line: kitne photos best lagte hain, kaun se fields zaroori hain
+3. `check-template.mjs` ka output jisme `ALL CHECKS PASSED` ho. Koi `WARN` ho to wajah batao.
+
+(Optional) Showroom card ke liye `templates/<slug>/previews/` folder mein 2-4 images ya GIF (jpg/png/webp/gif, mobile shape 390x700 best). Card mein yeh apne aap left-swipe slideshow ki tarah dikhengi. Folder na ho to platform demo se khud screenshots banata hai.
 
 Platform owner/dev yeh karega (aapka kaam nahi):
-- folder ko repo mein `templates/<slug>/` mein rakhna
+- `templates/<slug>/` ko repo mein `templates/<slug>/` mein rakhna
+- Naya occasion ho to `categories/<naya-slug>/` ko repo ke `categories/` mein rakhna
+- `screens/<slug>.jpg` ko `apps/showroom/public/screens/<slug>.jpg` mein rakhna
 - `npm run registry` (yeh `registry.generated.ts` aur `apps/delivery/public` banata hai)
 - GitHub par push, CI green hone ka wait, deploy
 - Admin mein order se Preview + Publish karke dekhna
 
 ---
 
-## 11. Aam galtiyan
+## 11. Naya occasion (category) banana
+
+Occasion = homepage par "Choose your occasion" ka card (jaise Birthday, Anniversary, Baby welcome). Naya occasion aap folder se bana sakte ho, koi code nahi.
+
+Folder: `categories/<naya-slug>/` (slug chhote letters, numbers, dash: `wedding`, `naming-ceremony`). Isme 2 cheezein:
+
+`category.json` (sirf yeh 6 keys, na kam na zyada)
+```json
+{
+  "slug": "wedding",
+  "name":  { "en": "Wedding", "hi": "शादी" },
+  "intro": { "en": "Wedding websites to share the events, photos and venue details with every guest.", "hi": "शादी की वेबसाइट: कार्यक्रम, फोटो और स्थान की जानकारी हर मेहमान तक।" },
+  "sortOrder": 4,
+  "coverImage": "cover.webp",
+  "status": "active"
+}
+```
+
+| Key | Rule |
+|---|---|
+| slug | folder naam ke barabar |
+| name, intro | `en` aur `hi` dono bharna zaroori. Intro 1-2 line |
+| sortOrder | poora number, 1 se. Chhota number pehle dikhta hai (birthday 1, anniversary 2, baby 3) |
+| coverImage | usi folder ki file ka naam (`cover.webp` best) |
+| status | `"active"` = dikhega, `"hidden"` = chhupa rahega (abhi tayari adhoori ho to) |
+
+`cover.webp`: occasion ki chhoti photo/illustration (hamari purani covers 1-2 KB ki hain, bahut halki rakho; 100 KB se kam).
+
+Phir apne template ke `manifest.json` mein `"category": "<naya-slug>"` likho.
+
+**Kya apne aap hota hai:** naya occasion Showroom ke homepage ke occasion-stack mein, Templates page par, aur enquiry ke WhatsApp dropdown mein apne aap aa jaata hai. Kuch aur badalna nahi padta.
+
+**Dhyan rakho:** homepage par max 6 occasions dikhte hain (sortOrder ke hisaab se pehle 6). Occasion mein 0 templates ho to card par "Coming soon" likha aata hai.
+
+---
+
+## 12. Homepage ki badi "screen" photo (slideshow ke liye)
+
+Homepage ke upar ki slideshow mein har template ki ek badi 16:9 photo aati hai. Yeh **phone-preview (`previews/`) se alag** cheez hai.
+
+- File: `screens/<slug>.jpg` (zip mein). Platform owner use `apps/showroom/public/screens/<slug>.jpg` mein rakhta hai.
+- Format: jpg, jpeg, png ya webp.
+- Size: **16:9, best 1600x900** (kam se kam 1280 chaudi). File 400 KB se chhoti rakho (compress karo).
+- Kya dikhaye: template ka page desktop screen par, ya customer ke page ka sundar hissa. Photo ke neeche-baayen safed text aata hai (naam + title), isliye photo ka neecha hissa bahut halka/safed na ho.
+- Slideshow mein sirf pehle 4 templates aate hain; baaki ke liye bhi photo do, jaise hi jagah banegi kaam aayegi.
+- Photo na ho to bhi sab chalta hai: us slide par purana 3-phone wala design dikhta hai. Checker `WARN` dega, `FAIL` nahi.
+
+---
+
+## 13. Aam galtiyan
 
 | Error | Wajah | Fix |
 |---|---|---|
@@ -235,7 +298,7 @@ Platform owner/dev yeh karega (aapka kaam nahi):
 
 ---
 
-## 12. Chhota starter (copy karke shuru karo)
+## 14. Chhota starter (copy karke shuru karo)
 
 `manifest.json`
 ```json

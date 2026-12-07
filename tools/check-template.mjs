@@ -6,7 +6,7 @@
 // It runs the same rules the project's automatic tests run, in plain words, and writes a preview
 // (preview/en.html, preview/hi.html + css/js) you can open with:  npx serve preview   (or python3 -m http.server -d preview)
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, copyFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 
@@ -23,7 +23,14 @@ try {
   process.exit(2);
 }
 
-const CATEGORIES = ["birthday", "baby", "anniversary"]; // ask the owner if a new one is needed
+// Occasions (categories) that already exist on the platform. A NEW occasion is allowed if the hand-over folder
+// also contains categories/<slug>/category.json (see the developer guide, "Naya occasion"). That is checked at the end.
+const CATEGORIES = ["birthday", "baby", "anniversary"];
+const ROOT = dirname(dirname(dir)); // folder that holds templates/, and optionally categories/ and screens/
+const shippedCats = existsSync(join(ROOT, "categories"))
+  ? readdirSync(join(ROOT, "categories")).filter((d) => existsSync(join(ROOT, "categories", d, "category.json")))
+  : [];
+for (const c of shippedCats) if (!CATEGORIES.includes(c)) CATEGORIES.push(c);
 const FIELD_TYPES = ["text", "textarea", "date", "time", "choice", "photo", "photos", "music"];
 const FEATURES = ["passwordAllowed", "music", "countdown", "languageSwitch"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -220,6 +227,52 @@ try {
   bad(`hostile text test: render threw: ${e.message}`);
 }
 rmSync(work, { recursive: true, force: true });
+
+// ---------- 8. new occasion (only if shipped) and homepage screen photo ----------
+console.log("\n8. occasion and homepage screen photo");
+for (const c of shippedCats) {
+  const cdir = join(ROOT, "categories", c);
+  let cj;
+  try {
+    cj = readJson(join(cdir, "category.json"));
+  } catch (e) {
+    bad(`categories/${c}/category.json is not valid JSON: ${e.message}`);
+    continue;
+  }
+  const KEYS = ["slug", "name", "intro", "sortOrder", "coverImage", "status"];
+  const ex = Object.keys(cj).filter((k) => !KEYS.includes(k));
+  const lk = KEYS.filter((k) => !(k in cj));
+  check(!ex.length && !lk.length, `categories/${c}: keys are exactly the allowed ones`, `categories/${c}/category.json keys wrong. Extra: [${ex}] Missing: [${lk}]`);
+  check(cj.slug === c && SLUG.test(c), `categories/${c}: slug equals folder name`, `categories/${c}: "slug" must equal the folder name and be lowercase-with-dashes`);
+  check(bi(cj.name) && bi(cj.intro), `categories/${c}: name and intro have en and hi`, `categories/${c}: name and intro need non-empty en and hi`);
+  check(Number.isInteger(cj.sortOrder) && cj.sortOrder >= 1, `categories/${c}: sortOrder ${cj.sortOrder}`, `categories/${c}: sortOrder must be a whole number >= 1 (the order on the site)`);
+  check(cj.status === "active" || cj.status === "hidden", `categories/${c}: status ${cj.status}`, `categories/${c}: status must be "active" or "hidden"`);
+  check(typeof cj.coverImage === "string" && /\.(webp|jpe?g|png)$/i.test(cj.coverImage) && existsSync(join(cdir, cj.coverImage)), `categories/${c}: cover image file exists (${cj.coverImage})`, `categories/${c}: coverImage "${cj.coverImage}" is missing in the folder`);
+}
+if (!shippedCats.length) console.log("  (no new occasion shipped: using an existing one)");
+
+// Homepage slideshow picture: screens/<slug>.jpg next to templates/, 16:9 (best 1600x900). Not required, but the homepage looks plainer without it.
+const shot = ["jpg", "jpeg", "png", "webp"].map((x) => join(ROOT, "screens", `${m.slug}.${x}`)).find((f) => existsSync(f));
+if (!shot) {
+  console.log(`  WARN  no homepage screen photo. Add screens/${m.slug}.jpg (16:9, 1600x900). Without it the homepage slideshow shows a simpler design for this template.`);
+} else {
+  const b = readFileSync(shot);
+  let w = 0, h = 0;
+  if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) { w = b.readUInt32BE(16); h = b.readUInt32BE(20); }
+  else if (b[0] === 0xff && b[1] === 0xd8) {
+    for (let i = 2; i + 9 < b.length; ) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const mk = b[i + 1], len = b.readUInt16BE(i + 2);
+      if (mk >= 0xc0 && mk <= 0xcf && mk !== 0xc4 && mk !== 0xc8 && mk !== 0xcc) { h = b.readUInt16BE(i + 5); w = b.readUInt16BE(i + 7); break; }
+      i += 2 + len;
+    }
+  }
+  if (w && h) {
+    const r = w / h;
+    check(Math.abs(r - 16 / 9) < 0.03 && w >= 1280, `screen photo ${w}x${h} is about 16:9`, `screen photo is ${w}x${h}. It must be 16:9 (best 1600x900, at least 1280 wide)`);
+  } else ok("screen photo found (size not checked for this format)");
+  check(b.length <= 400 * 1024, `screen photo size ${Math.round(b.length / 1024)} KB (max 400)`, `screen photo is ${Math.round(b.length / 1024)} KB. Keep it under 400 KB (compress it) so the homepage stays fast`);
+}
 
 console.log(fails ? `\n${fails} problem(s). Fix them and run again.\n` : `\nALL CHECKS PASSED. Preview written to: ${previewDir}\nOpen it:  npx serve preview   then visit /en.html and /hi.html\n(The customer page loads CSS/JS from /_t/<slug>/<version>/ which is already copied there.)\n`);
 process.exit(fails ? 1 : 0);

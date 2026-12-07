@@ -17,7 +17,7 @@ describe("showroom catalog (build-time data)", () => {
     const { loadCatalog } = await import("../../apps/showroom/src/lib/catalog");
     const c = loadCatalog();
     expect(c.templates.map((t) => t.slug)).not.toContain("ref-test");
-    expect(c.categories.map((x) => x.slug)).toEqual(["birthday", "anniversary", "baby"]);
+    expect(c.categories.map((x) => x.slug)).toEqual(expect.arrayContaining(["birthday", "anniversary", "baby"])); // new occasions may be added later
   });
   it("treats bracketed placeholder prices as NOT verified", async () => {
     const { verifiedOptions } = await import("../../apps/showroom/src/lib/catalog");
