@@ -19,6 +19,8 @@ if (cinema) {
     if (!pill || !t) return;
     pill.style.setProperty("--x", `${t.offsetLeft}px`);
     pill.style.setProperty("--w", `${t.offsetWidth}px`);
+    // Update glowing pastel pill color (pg0, pg1, pg2, pg3)
+    pill.className = `lx-pill pg${cur}`;
   };
   const show = (n: number) => {
     cur = (n + slides.length) % slides.length;
@@ -99,26 +101,48 @@ if (sel && wa) {
   if (!digits) wa.setAttribute("href", base);
 }
 
-// --- Scroll-linked: card image drift (--p) and timeline rail (--fill) ---
+// --- Scroll-linked: card image drift (--p), timeline rail (--fill), and Occasion Deck (--open) ---
 const grid = [...document.querySelectorAll<HTMLElement>(".lx-card")];
 const rail = document.querySelector<HTMLElement>("[data-rail]");
+const deck = document.querySelector<HTMLElement>("[data-deck]");
+const dcards = deck ? [...deck.querySelectorAll<HTMLAnchorElement>("[data-dcard]")] : [];
+
 let ticking = false;
 const frame = () => {
   ticking = false;
   const vh = window.innerHeight;
-  if (!reduce)
+
+  if (!reduce) {
     for (const c of grid) {
       const r = c.getBoundingClientRect();
       if (r.bottom < -60 || r.top > vh + 60) continue;
       const p = ((r.top + r.height / 2) / vh - 0.5) * 2;
       c.style.setProperty("--p", Math.max(-1, Math.min(1, p)).toFixed(3));
     }
+  }
+
+  // Occasion Stacked Deck: sets --open (0 -> 1) and toggles .is-open so only opened cards are clickable
+  if (deck && dcards.length > 0) {
+    const r = deck.getBoundingClientRect();
+    const raw = (vh * 0.78 - r.top) / Math.max(1, r.height * 0.65);
+    const open = reduce ? 1 : Math.max(0, Math.min(1, raw));
+    deck.style.setProperty("--open", open.toFixed(3));
+
+    dcards.forEach((card, i) => {
+      const threshold = i === 0 ? 0 : (i / dcards.length) * 0.85;
+      const isOpened = open >= threshold;
+      card.classList.toggle("is-open", isOpened);
+      card.tabIndex = isOpened ? 0 : -1;
+    });
+  }
+
   if (rail) {
     const r = rail.getBoundingClientRect();
     const f = (vh * 0.65 - r.top) / Math.max(1, r.height);
     rail.style.setProperty("--fill", Math.max(0, Math.min(1, reduce ? 1 : f)).toFixed(3));
   }
 };
+
 const queue = () => {
   if (!ticking) {
     ticking = true;
