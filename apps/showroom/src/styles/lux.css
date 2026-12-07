@@ -144,269 +144,229 @@
 /* =========================================================
 2. CINEMA DISPLAY SHOWCASE (3D GLASS & GLOWING PILL EDITION)
 ========================================================= */
+/* =========================================================
+   2. CINEMA DISPLAY SHOWCASE (SINGLE 16:9 FULL-BLEED & GLOWING PILL)
+========================================================= */
 .lx-hero {
-padding: 40px 0 28px;
+  padding: 40px 0 28px;
 }
 .lx-head {
-text-align: center;
-max-width: 760px;
-margin: 0 auto 30px;
+  text-align: center;
+  max-width: 760px;
+  margin: 0 auto 30px;
 }
 .lx-head h1 {
-margin: 0;
-font-size: var(--h1);
-line-height: 1.08;
+  margin: 0;
+  font-size: var(--h1);
+  line-height: 1.08;
 }
 .lx-cinema {
-position: relative;
-max-width: 1040px;
-margin: 0 auto;
+  position: relative;
+  max-width: 1040px;
+  margin: 0 auto;
 }
-/ Soft 3D Studio Ambient Aura behind the 16:9 Screen /
 .lx-cinema::before {
-content: "";
-position: absolute;
-inset: -12px;
-border-radius: 38px;
-background: radial-gradient(circle at 50% 45%, rgba(243, 207, 164, 0.28), transparent 70%);
-filter: blur(26px);
-z-index: 0;
-pointer-events: none;
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border-radius: 38px;
+  background: radial-gradient(circle at 50% 45%, rgba(243, 207, 164, 0.28), transparent 70%);
+  filter: blur(26px);
+  z-index: 0;
+  pointer-events: none;
 }
-/ 16:9 Cinema Frame with 3D Glass Bezel & Inset Rim Highlight /
 .lx-frame {
-position: relative;
-z-index: 1;
-aspect-ratio: 16 / 9;
-border-radius: 28px;
-overflow: hidden;
-background: var(--linen);
-border: 1px solid rgba(255, 255, 255, 0.88);
-box-shadow:
-0 32px 64px -18px rgba(28, 25, 23, 0.26),
-0 8px 20px -6px rgba(28, 25, 23, 0.1),
-0 0 0 1px var(--line),
-inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
+  position: relative;
+  z-index: 1;
+  aspect-ratio: 16 / 9;
+  border-radius: 28px;
+  overflow: hidden;
+  background: var(--linen);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 32px 64px -18px rgba(28, 25, 23, 0.26),
+    0 8px 20px -6px rgba(28, 25, 23, 0.1),
+    0 0 0 1px var(--line),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
 }
-/ Clickable Slide Layers with Smooth Left-Side Entry /
 .lx-slide {
-position: absolute;
-inset: 0;
-display: block;
-text-decoration: none;
-color: inherit;
-opacity: 0;
-visibility: hidden;
-transform: translateX(-7%) scale(1.02);
-transition:
-opacity 0.75s cubic-bezier(0.22, 0.8, 0.3, 1),
-transform 0.75s cubic-bezier(0.22, 0.8, 0.3, 1),
-visibility 0s linear 0.75s;
-will-change: transform, opacity;
+  position: absolute;
+  inset: 0;
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-7%) scale(1.02);
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 0.8, 0.3, 1),
+    transform 0.75s cubic-bezier(0.22, 0.8, 0.3, 1),
+    visibility 0s linear 0.75s;
+  will-change: transform, opacity;
 }
 .lx-slide.is-active {
-opacity: 1;
-visibility: visible;
-transform: translateX(0%) scale(1);
-transition-delay: 0s;
-z-index: 1;
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0%) scale(1);
+  transition-delay: 0s;
+  z-index: 1;
 }
-/ Rich Multi-Stop Pastel Studio Backdrops */
 .sw0 { background: radial-gradient(120% 110% at 85% 20%, #fffaf2 0%, #f7ead8 45%, #efd4b8 100%); }
 .sw1 { background: radial-gradient(120% 110% at 85% 20%, #fbf7ff 0%, #efe6f3 45%, #dfd0ea 100%); }
 .sw2 { background: radial-gradient(120% 110% at 85% 20%, #f4fbf6 0%, #e3eee6 45%, #cde1d4 100%); }
 .sw3 { background: radial-gradient(120% 110% at 85% 20%, #fff6f5 0%, #f6e3e1 45%, #ecc9c5 100%); }
-/* Slow Ken Burns Zoom-Out Motion on Active Slide Content */
-.lx-art {
-position: absolute;
-inset: 0;
-display: grid;
-grid-template-columns: 1fr 1fr;
-align-items: center;
-padding: 0 7%;
-gap: 4%;
-transform: scale(1.07);
-transform-origin: 60% 50%;
-transition: transform 5.5s ease-out;
-will-change: transform;
+
+/* Single Full-Bleed 16:9 Image with Slow Zoom-Out */
+.lx-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1.07);
+  transition: transform 5.5s ease-out;
+  will-change: transform;
 }
-.lx-slide.is-active .lx-art {
-transform: scale(1);
+.lx-slide.is-active .lx-bg-img {
+  transform: scale(1);
+}
+.lx-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(15, 12, 10, 0.16) 0%,
+    rgba(15, 12, 10, 0.04) 40%,
+    rgba(15, 12, 10, 0.55) 75%,
+    rgba(15, 12, 10, 0.85) 100%
+  );
+  pointer-events: none;
+}
+.lx-copy-overlay {
+  position: absolute;
+  left: 36px;
+  right: 36px;
+  bottom: 78px;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  pointer-events: none;
+}
+.lx-copy-overlay .lx-sl {
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #f3cfa4;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+.lx-copy-overlay .lx-st {
+  font: 600 clamp(20px, 3.6vw, 40px) / 1.1 var(--font-head);
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
 }
 .lx-art-empty {
-display: grid;
-place-items: center;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
 }
-.lx-copy {
-display: grid;
-gap: 10px;
-}
-.lx-sl {
-font: 600 11px/1 var(--font-body);
-letter-spacing: 0.22em;
-text-transform: uppercase;
-color: var(--gold2);
-}
-.lx-st {
-font: 600 clamp(24px, 4.2vw, 46px) / 1.08 var(--font-head);
-letter-spacing: -0.02em;
-color: var(--wine);
-}
-/ 3D Fanned Mobile Mockup Stage /
-.lx-fan {
-position: relative;
-height: 86%;
-align-self: center;
-perspective: 1100px;
-}
-.lx-ph {
-position: absolute;
-top: 50%;
-left: 50%;
-width: 34%;
-aspect-ratio: 390 / 700;
-border-radius: 20px;
-background: linear-gradient(180deg, #ffffff 0%, #f8f6f2 100%);
-padding: 5px;
-box-shadow:
-0 22px 42px -12px rgba(28, 25, 23, 0.34),
-0 4px 10px -2px rgba(28, 25, 23, 0.12),
-inset 0 1px 0 rgba(255, 255, 255, 1);
-transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.65s ease;
-}
-.lx-phs {
-display: block;
-width: 100%;
-height: 100%;
-border-radius: 15px;
-overflow: hidden;
-box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
-}
-.lx-ph img {
-width: 100%;
-height: 100%;
-object-fit: cover;
-object-position: top;
-display: block;
-}
-/ 3D Layered Depth: Side phones sit slightly back, Center phone pops forward /
-.lx-ph.ph0 {
-transform: translate(-128%, -48%) rotate(-8deg) scale(0.94);
-z-index: 1;
-}
-.lx-ph.ph1 {
-transform: translate(-50%, -54%) scale(1.05);
-z-index: 3;
-box-shadow:
-0 28px 54px -10px rgba(28, 25, 23, 0.44),
-0 8px 18px -4px rgba(28, 25, 23, 0.16),
-inset 0 1px 0 rgba(255, 255, 255, 1);
-}
-.lx-ph.ph2 {
-transform: translate(28%, -48%) rotate(8deg) scale(0.94);
-z-index: 2;
-}
-/ Subtle 3D Hover Lift on Desktop /
-.lx-slide:hover .lx-ph.ph1 {
-transform: translate(-50%, -57%) scale(1.07);
-}
-/ Top-Right Glass Pill Badge ("View Live Demo") /
 .lx-badge {
-position: absolute;
-top: 18px;
-right: 18px;
-z-index: 3;
-padding: 10px 16px;
-border-radius: 999px;
-background: rgba(255, 255, 255, 0.85);
-backdrop-filter: blur(12px);
--webkit-backdrop-filter: blur(12px);
-border: 1px solid rgba(255, 255, 255, 0.95);
-font: 600 13px/1 var(--font-body);
-color: var(--wine);
-box-shadow: 0 8px 20px rgba(28, 25, 23, 0.12);
-transition: transform 0.3s ease, background 0.3s ease;
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 3;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  font: 600 13px/1 var(--font-body);
+  color: var(--wine);
+  box-shadow: 0 8px 20px rgba(28, 25, 23, 0.14);
+  transition: transform 0.3s ease, background 0.3s ease;
 }
 .lx-slide:hover .lx-badge {
-transform: translateY(-1px);
-background: #ffffff;
+  transform: translateY(-1px);
+  background: #ffffff;
 }
-/ Floating Frosted Glass Dock inside 16:9 Screen /
 .lx-dock {
-position: absolute;
-left: 50%;
-bottom: 16px;
-transform: translateX(-50%);
-z-index: 4;
-display: flex;
-gap: 2px;
-padding: 5px;
-border-radius: 999px;
-background: rgba(255, 253, 249, 0.72);
-backdrop-filter: blur(16px) saturate(160%);
--webkit-backdrop-filter: blur(16px) saturate(160%);
-box-shadow:
-0 10px 28px rgba(28, 25, 23, 0.16),
-0 0 0 1px rgba(255, 255, 255, 0.82),
-inset 0 1px 0 rgba(255, 255, 255, 0.95);
-max-width: calc(100% - 24px);
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.76);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow:
+    0 10px 28px rgba(28, 25, 23, 0.18),
+    0 0 0 1px rgba(255, 255, 255, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  max-width: calc(100% - 24px);
 }
-/ Sliding 3D Glowing Pastel Pill (Updates dynamically via pg0, pg1, pg2, pg3) /
 .lx-pill {
-position: absolute;
-top: 5px;
-bottom: 5px;
-left: 0;
-width: var(--w, 0px);
-transform: translateX(var(--x, 0px));
-border-radius: 999px;
-background: linear-gradient(135deg, #fff6eb 0%, #f3cfa4 100%);
-box-shadow:
-0 4px 16px rgba(243, 207, 164, 0.65),
-inset 0 1px 1px rgba(255, 255, 255, 0.95);
-transition:
-transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-width 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-background 0.5s ease,
-box-shadow 0.5s ease;
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: var(--w, 0px);
+  transform: translateX(var(--x, 0px));
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff6eb 0%, #f3cfa4 100%);
+  box-shadow:
+    0 4px 16px rgba(243, 207, 164, 0.65),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95);
+  transition:
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.5s ease,
+    box-shadow 0.5s ease;
 }
-/ Slide-Specific Glowing Pill Colors */
 .lx-pill.pg0 {
-background: linear-gradient(135deg, #fff6eb 0%, #f3cfa4 100%);
-box-shadow: 0 4px 16px rgba(243, 207, 164, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+  background: linear-gradient(135deg, #fff6eb 0%, #f3cfa4 100%);
+  box-shadow: 0 4px 16px rgba(243, 207, 164, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
 }
 .lx-pill.pg1 {
-background: linear-gradient(135deg, #f5edff 0%, #d8b4fe 100%);
-box-shadow: 0 4px 16px rgba(216, 180, 254, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+  background: linear-gradient(135deg, #f5edff 0%, #d8b4fe 100%);
+  box-shadow: 0 4px 16px rgba(216, 180, 254, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
 }
 .lx-pill.pg2 {
-background: linear-gradient(135deg, #eef9f1 0%, #a7f3d0 100%);
-box-shadow: 0 4px 16px rgba(167, 243, 208, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+  background: linear-gradient(135deg, #eef9f1 0%, #a7f3d0 100%);
+  box-shadow: 0 4px 16px rgba(167, 243, 208, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
 }
 .lx-pill.pg3 {
-background: linear-gradient(135deg, #fff0f3 0%, #fda4af 100%);
-box-shadow: 0 4px 16px rgba(253, 164, 175, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+  background: linear-gradient(135deg, #fff0f3 0%, #fda4af 100%);
+  box-shadow: 0 4px 16px rgba(253, 164, 175, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.95);
 }
 .lx-tab {
-position: relative;
-z-index: 1;
-min-height: var(--tap);
-padding: 0 16px;
-border: 0;
-background: transparent;
-border-radius: 999px;
-font: 600 13px/1 var(--font-body);
-color: var(--muted);
-cursor: pointer;
-white-space: nowrap;
-overflow: hidden;
-text-overflow: ellipsis;
-max-width: 190px;
-transition: color 0.35s ease;
+  position: relative;
+  z-index: 1;
+  min-height: var(--tap);
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  font: 600 13px/1 var(--font-body);
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 190px;
+  transition: color 0.35s ease;
 }
 .lx-tab.is-active {
-color: var(--wine);
-}
+  color: var(--wine);
+   }
+   
+
 /* ---------- 3. Trust cards ---------- */
 .lx-trust {
   padding: 18px 0 0;
