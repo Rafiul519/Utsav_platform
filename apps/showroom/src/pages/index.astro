@@ -62,7 +62,7 @@ const faq = [
 // SECTION 2: Cinema slideshow (sabse upar badi 16:9 slideshow)
 // Dock ke tabs = OCCASIONS (Birthday, Anniversary, Wedding...). Jis occasion mein kam se kam
 // 1 template hai wahi tab banta hai, isliye naya occasion + template aate hi tab apne aap badh jaata hai
-// (maximum 6). Har tab ki slide us occasion ka ek template dikhati hai (jiske paas screen photo ho wo pehle).
+// (maximum 4). Har tab ki slide us occasion ka ek template dikhati hai (jiske paas screen photo ho wo pehle).
 // Slide par click karne par us template ka DETAILS page khulta hai (/templates/<occasion>/<slug>/),
 // seedha demo nahi. Demo ka button details page par hai.
 //
@@ -99,7 +99,7 @@ const allScreens = slides.length > 0 && slides.every((s) => s.screen);
 // chhota intro, aur us occasion ke pehle template ki photo.
 // Agar occasion mein template nahi hai to "Coming soon" likhta hai.
 // ---------------------------------------------------------------------
-const deck = categories.slice(0, 6).map((c, i) => {
+const deck = categories.slice(0, 4).map((c, i) => {
   const list = templatesIn(c.slug); // is occasion ke saare templates
   // Sirf wahi prices lo jo hain (null hata do), phir sabse kam price nikalenge.
   const prices = list.map((t) => t.startingPrice).filter((p): p is number => p !== null);
@@ -118,7 +118,7 @@ const deck = categories.slice(0, 6).map((c, i) => {
 });
 
 // ---------------------------------------------------------------------
-// SECTION 5: Templates ka grid (maximum 6)
+// SECTION 5: Templates ka grid (maximum 4)
 // Pehle har occasion ka 1 template lete hain (taaki sab occasions dikhein),
 // phir jo jagah bachi use bade occasions ke aur templates se bharte hain.
 // ---------------------------------------------------------------------
@@ -220,8 +220,9 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
   </section>
 
   {/* ============ SECTION 4: OCCASIONS (stack of cards) ============
-      Har occasion ek bada card. Cards ek ke upar ek rakhe hain (neeche wale ki 3px jhalak dikhti hai);
-      scroll karne par upar wala card hat jaata hai aur agla dikhta hai (home-lux.ts ka initDeck). Click par us occasion ke templates khulte hain. */}
+      Maximum 4 occasion cards (1 kolum, 4 row). Shuru mein sab cards ek hi jagah ek ke peeche rakhe hain;
+      page scroll karne par (screen ki position ke hisaab se, timing se nahi) wo ek-ek karke neeche apni jagah par phailte hain.
+      Yeh kaam home-lux.ts ka initDeck karta hai. Click par us occasion ke templates khulte hain. */}
   <section class="lx-sec" id="categories">
     <div class="wrap">
       <div class="lx-sh"><div class="lx-over">Occasions</div><h2>Choose your occasion</h2></div>
@@ -237,13 +238,13 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
                       <span class="lx-dnum">{d.num}</span>
                       <span class="lx-dn">{d.name}</span>
                       <span class="lx-dintro">{d.intro}</span>
+                      <span class="lx-dgo">Explore {d.name} <span aria-hidden="true">→</span></span>
                     </span>
                     {/* Daayen: facts ka dabba + button */}
                     <span class="lx-dr">
                       <dl class="lx-facts">
                         {d.facts.map((f) => <div class="lx-frow"><dt>{f.k}</dt><dd>{f.v}</dd></div>)}
                       </dl>
-                      <span class="lx-dgo">Explore {d.name} <span aria-hidden="true">→</span></span>
                     </span>
                   </a>
                 </li>

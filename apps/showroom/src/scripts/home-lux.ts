@@ -287,85 +287,89 @@ window.addEventListener("resize", queue, { passive: true });
 frame(); // page khulte hi ek baar chala do
 
 // ---------------------------------------------------------------------
-// 7) OCCASION DECK (dost ke design wala "card hat ke agla dikhe" effect)
-// Section ke andar sticky "stage" mein saare cards ek ke upar rakhe hain. Scroll badhne par upar wala card
-// thoda upar jaake halka hota hai (opacity kam) aur neeche wala saamne aa jaata hai.
-// Sirf transform/opacity badalte hain (CSSOM; inline attribute nahi), isliye CSP ka niyam nahi tootta.
-// JS na chale / motion kam setting / screen chhoti ho to cards seedhi list rehte hain.
+// 7) OCCASION DECK (max 4 cards, ek hi jagah se neeche phailte hain)
+// Shuru mein saare cards ek hi jagah ek ke peeche rakhe hain. Jaise page scroll hota hai, wo ek-ek karke
+// neeche apni jagah par phailte hain. Yeh SCREEN KI POSITION se chalta hai (timing se nahi):
+// upar scroll karo to cards wapas sikud jaate hain. Page ko "pin" nahi karte, isliye scroll
+// kabhi atakta ya rukta nahi, section normal tarah se guzar jaata hai.
+// Sirf transform badalte hain (CSSOM; inline attribute nahi), isliye CSP ka niyam nahi tootta.
+// JS na chale / motion kam setting par cards seedhi list rehte hain.
 // ---------------------------------------------------------------------
 const deckRoot = document.querySelector<HTMLElement>("[data-deck]");
 if (deckRoot && !reduce) {
+  const list = deckRoot.querySelector<HTMLElement>(".lx-dlist");
   const dcards = [...deckRoot.querySelectorAll<HTMLElement>(".lx-dc")];
-  const TOP = 96; // navbar ke neeche kitni jagah chhodni hai (px)
-  const PEEK = 3; // neeche wale card ki kitni jhalak (px)
-  const DWELL = 0.22; // har card thodi der tikta hai
+  const GAP = 16; // cards ke beech ki jagah (px), CSS ke gap jitni
+  const PEEK = 9; // ek ke peeche rakhe card ki jhalak (px)
+  let h = 0; // ek card ki unchai
   let live = false;
-  let stepPx = 400; // ek card hatne ke liye kitna scroll (px)
+  let target: number[] = []; // har card ka 0..1 (0 = stack mein, 1 = apni jagah), screen ki position se nikla
+  let shown: number[] = []; // jo abhi dikh raha hai (target ke peeche-peeche narmi se chalta hai)
+  let running = false;
   const cl = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
-  const sm = (t: number) => t * t * (3 - 2 * t);
+  const ease = (t: number) => t * t * (3 - 2 * t); // shuru aur ant mein dheema, beech mein tez
 
-  const reset = () => {
-    live = false;
-    deckRoot.classList.remove("is-live");
-    deckRoot.style.removeProperty("height");
-    deckRoot.style.removeProperty("--deck-h");
-    for (const c of dcards) {
-      c.style.removeProperty("transform");
-      c.style.removeProperty("opacity");
-      c.style.removeProperty("z-index");
-      c.classList.remove("is-active");
+  const place = () => {
+    const n = dcards.length;
+    dcards.forEach((card, i) => {
+      const k = shown[i] ?? 1;
+      const y = (1 - k) * (i * PEEK) + k * (i * (h + GAP)); // stack se apni jagah tak
+      const sc = 1 - (1 - k) * i * 0.03; // stack mein peeche wale cards thode chhote
+      card.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+      card.style.zIndex = String(n - i); // pehla card sabse upar
+    });
+  };
+  // Har card ki apni jagah (slot) jab screen ke neeche se upar aati hai tab wo card phailta hai.
+  // Isliye user ko HAR card apni aankhon ke saamne ek-ek karke khulta dikhta hai, chahe section kitna bhi lamba ho.
+  const readTarget = () => {
+    const top = deckRoot.getBoundingClientRect().top;
+    const vh = window.innerHeight;
+    target = dcards.map((_, i) => {
+      if (i === 0) return 1;
+      const slotTop = top + i * (h + GAP);
+      return ease(cl((vh * 0.98 - slotTop) / (vh * 0.4), 0, 1));
+    });
+  };
+  // Narmi: shown dheere-dheere target tak jaata hai, isliye jhatka nahi lagta (tez scroll par bhi smooth).
+  const tick = () => {
+    let busy = false;
+    shown = shown.map((v, i) => {
+      const t = target[i] ?? 1;
+      const nv = v + (t - v) * 0.2;
+      if (Math.abs(t - nv) < 0.0005) return t;
+      busy = true;
+      return nv;
+    });
+    place();
+    if (busy) requestAnimationFrame(tick);
+    else running = false;
+  };
+  const kick = () => {
+    if (!live) return;
+    readTarget();
+    if (!running) {
+      running = true;
+      requestAnimationFrame(tick);
     }
   };
-  const paintDeck = () => {
-    if (!live) return;
-    const raw = cl((TOP - deckRoot.getBoundingClientRect().top) / stepPx, 0, dcards.length - 1);
-    const base = Math.floor(raw);
-    const eased = base + sm(cl((raw - base - DWELL) / (1 - 2 * DWELL), 0, 1));
-    dcards.forEach((card, i) => {
-      const d = i - eased;
-      if (d >= 0) {
-        card.style.transform = `translate3d(0, ${Math.min(d, 3) * PEEK}px, 0)`;
-        card.style.opacity = "1";
-      } else {
-        const t = cl(-d, 0, 1);
-        card.style.transform = `translate3d(0, ${-t * 48}px, 0) scale(${1 - t * 0.03})`;
-        card.style.opacity = String(1 - t);
-      }
-      card.style.zIndex = String(dcards.length - i);
-      card.classList.toggle("is-active", Math.abs(d) < 0.02);
-    });
-  };
-  const measureDeck = () => {
-    reset();
-    const h = Math.max(...dcards.map((c) => c.offsetHeight));
-    // Card screen mein na aaye (bahut chhoti screen) to effect band, seedhi list rehne do.
-    if (dcards.length < 2 || h + TOP + 40 > window.innerHeight) return;
-    stepPx = cl(window.innerHeight * 0.55, 260, 460);
+  const measure = () => {
+    live = false;
+    deckRoot.classList.remove("is-live");
+    for (const c of dcards) c.style.removeProperty("transform");
+    list?.style.removeProperty("height");
+    deckRoot.style.removeProperty("--deck-h");
+    if (dcards.length < 2 || !list) return;
+    h = Math.max(...dcards.map((c) => c.offsetHeight));
     deckRoot.style.setProperty("--deck-h", `${h}px`);
-    deckRoot.style.height = `${h + 3 * PEEK + (dcards.length - 1) * stepPx + 40}px`;
+    list.style.height = `${dcards.length * h + (dcards.length - 1) * GAP}px`;
     deckRoot.classList.add("is-live");
     live = true;
-    paintDeck();
+    readTarget();
+    shown = [...target];
+    place();
   };
-  // Keyboard (Tab) se band card par aao to page us card tak scroll ho jaye.
-  deckRoot.addEventListener("focusin", (e) => {
-    if (!live || !(e.target instanceof HTMLElement)) return;
-    const card = e.target.closest<HTMLElement>(".lx-dc");
-    const i = card ? dcards.indexOf(card) : -1;
-    if (i < 0 || card?.classList.contains("is-active")) return;
-    window.scrollTo({ top: window.scrollY + deckRoot.getBoundingClientRect().top - TOP + i * stepPx });
-  });
-  let deckTick = false;
-  const deckFrame = () => {
-    if (deckTick) return;
-    deckTick = true;
-    requestAnimationFrame(() => {
-      deckTick = false;
-      paintDeck();
-    });
-  };
-  window.addEventListener("scroll", deckFrame, { passive: true });
-  window.addEventListener("resize", measureDeck);
-  document.fonts?.ready.then(measureDeck);
-  measureDeck();
+  window.addEventListener("scroll", kick, { passive: true });
+  window.addEventListener("resize", measure);
+  document.fonts?.ready.then(measure);
+  measure();
 }

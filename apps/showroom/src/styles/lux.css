@@ -489,7 +489,7 @@
    Har agle card ka "top" 3px zyada hai, isliye pichhle cards ki patli patti upar jhalakti hai.
    ===================================================================== */
 .lx-deck {
-  max-width: 900px;
+  max-width: 960px;
   margin: 0 auto;
 }
 /* JS na chale to cards bas ek ke neeche ek (seedhi list) */
@@ -502,17 +502,18 @@
 }
 .lx-dc {
   background: var(--silk);
-  border-radius: 26px;
+  border-radius: 22px;
   box-shadow: 0 14px 34px -18px rgba(28, 25, 23, 0.3), 0 0 0 1px var(--line);
+  transform-origin: 50% 0;
 }
-/* Card ka link: baayen text, daayen facts */
+/* Card ka link: baayen text + button, daayen facts. Chauda aur kam unchai = rectangle */
 .lx-dlink {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 32px;
-  min-height: 250px;
-  padding: 32px 36px;
-  border-radius: 26px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+  padding: 26px 34px;
+  border-radius: 22px;
   color: inherit;
   text-decoration: none;
 }
@@ -521,59 +522,52 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 .lx-dnum {
-  font: 500 15px/1 var(--font-head);
+  font: 500 14px/1 var(--font-head);
   letter-spacing: 0.04em;
   color: var(--gold2);
 }
 .lx-dn {
-  font: 600 clamp(30px, 4vw, 40px)/1.1 var(--font-head);
+  font: 600 clamp(26px, 3.4vw, 34px)/1.1 var(--font-head);
   letter-spacing: -0.02em;
 }
 .lx-dintro {
-  max-width: 420px;
+  max-width: 440px;
   color: var(--muted);
-  font-size: 15px;
-  line-height: 1.7;
+  font-size: 14px;
+  line-height: 1.6;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.lx-dr {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 16px;
-  min-width: 0;
-}
 .lx-facts {
   margin: 0;
-  padding: 4px 20px;
+  padding: 2px 18px;
   background: var(--cream);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 16px;
 }
 .lx-frow {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  padding: 12px 0;
+  padding: 9px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 13px;
 }
 .lx-frow:last-child { border-bottom: 0; }
 .lx-frow dt { flex: none; color: var(--muted); }
 .lx-frow dd { margin: 0; text-align: right; font-weight: 500; }
 .lx-dgo {
-  align-self: flex-end;
   display: inline-flex;
   align-items: center;
   gap: 10px;
   min-height: 44px;
+  margin-top: 8px;
   padding: 0 20px;
   border-radius: 999px;
   background: var(--wine);
@@ -583,32 +577,22 @@
   transition: background-color 0.2s ease;
 }
 .lx-dlink:hover .lx-dgo { background: var(--gold2); }
-/* JS chalne par: cards ek jagah par ek ke upar rakhe jaate hain, scroll se upar wala hat-ta hai.
-   --deck-h (card ki unchai) JS set karta hai. */
-.lx-deck.is-live { position: relative; }
-.lx-deck.is-live .lx-dstage {
-  position: sticky;
-  top: 96px;
-  height: var(--deck-h);
-}
+/* JS chalne par: JS cards ko ek jagah ek ke peeche rakhta hai aur scroll ke hisaab se neeche phailata hai.
+   --deck-h = ek card ki unchai (JS naapta hai). Cards absolute hain, isliye section ki unchai pehle se tay rehti hai (page hilta nahi). */
 .lx-deck.is-live .lx-dlist {
   display: block;
   position: relative;
-  height: 100%;
 }
 .lx-deck.is-live .lx-dc {
   position: absolute;
   inset: 0 0 auto 0;
   height: var(--deck-h);
-  pointer-events: none;
-  will-change: transform, opacity;
+  will-change: transform;
 }
-.lx-deck.is-live .lx-dc.is-active { pointer-events: auto; }
 .lx-deck.is-live .lx-dlink { height: 100%; }
 /* Phone par: text upar, facts neeche */
 @media (max-width: 720px) {
-  .lx-dlink { grid-template-columns: 1fr; gap: 18px; padding: 22px; min-height: 0; }
-  .lx-deck.is-live .lx-dstage { top: 76px; }
+  .lx-dlink { grid-template-columns: 1fr; gap: 14px; padding: 20px; }
 }
 
 /* =====================================================================
