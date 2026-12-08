@@ -1,9 +1,12 @@
 ---
 import { loadCatalog } from "../lib/catalog";
-import { PLACEHOLDER } from "../lib/site";
+import { PLACEHOLDER, whatsappHref } from "../lib/site";
 
 // Category links come from the data, never hardcoded (B-21, O-15).
 const { categories } = loadCatalog();
+// WhatsApp support link (owner ka number site settings se). Number na ho to bhi link kaam karta hai.
+const wa = whatsappHref();
+const waAttrs = wa.startsWith("https://") ? { target: "_blank", rel: "noopener noreferrer" } : {};
 ---
 <footer class="site-footer">
   <div class="wrap">
@@ -31,6 +34,7 @@ const { categories } = loadCatalog();
       <div>
         <h2>Help</h2>
         <a href="/contact/">Contact us</a>
+        <a href={wa} {...waAttrs}>WhatsApp support</a>
         <a href="/faq/">FAQ</a>
         <a href="/about/">About us</a>
         <a href="/blog/">Blog</a>

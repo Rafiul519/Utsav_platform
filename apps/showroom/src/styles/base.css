@@ -23,6 +23,37 @@
   font-weight: 400;
   font-display: swap;
 }
+/* Homepage ke naye fonts. Jab tak .woff2 file public/fonts/ mein nahi hai, browser system font dikhata hai (kuch toota nahi). */
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/fonts/playfair-display-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus-jakarta-sans-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus-jakarta-sans-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus-jakarta-sans-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  src: url("/fonts/noto-sans-devanagari-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
 
 *,
 *::before,

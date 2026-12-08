@@ -26,6 +26,8 @@ import { type CatalogTemplate, categoryName, loadCatalog, templatesIn } from "..
 import { faqPage, organization, website } from "../lib/seo";
 // Common cheezein: price ka text, WhatsApp link, site ki settings.
 import { priceLine, SITE, whatsappHref } from "../lib/site";
+// Homepage ke text/helper (data-driven: koi occasion hardcode nahi).
+import { FEATURES, includesFor, occasionBlurb, pickGrid, readMinutes, STEPS, topicLabel } from "../lib/home-copy";
 
 // categories = occasions (Birthday, Anniversary...), templates = saare designs.
 const { categories, templates } = loadCatalog();
@@ -104,7 +106,16 @@ const deck = categories.slice(0, 6).map((c, i) => {
   const note =
     list.length === 0 ? "Coming soon" : `${list.length} ${list.length === 1 ? "template" : "templates"}`;
   const from = prices.length > 0 ? ` · from ₹${Math.min(...prices).toLocaleString("en-IN")}` : "";
-  return { i, slug: c.slug, name: c.name.en, intro: c.intro.en, line: `${note}${from}`, shot: list[0]?.previews[0] ?? "" };
+  return {
+    i,
+    slug: c.slug,
+    name: c.name.en,
+    intro: occasionBlurb(c.intro.en),
+    line: `${note}${from}`,
+    // "Photo gallery · Music · Countdown": manifest se padha, sirf jo sach mein hai
+    includes: includesFor(list).join(" · "),
+    shot: list[0]?.previews[0] ?? "",
+  };
 });
 
 // ---------------------------------------------------------------------
@@ -112,36 +123,17 @@ const deck = categories.slice(0, 6).map((c, i) => {
 // Pehle har occasion ka 1 template lete hain (taaki sab occasions dikhein),
 // phir jo jagah bachi use bade occasions ke aur templates se bharte hain.
 // ---------------------------------------------------------------------
-const picked: CatalogTemplate[] = [];
-// Sirf wahi occasions jinme kam se kam 1 template ho.
-const lists = categories.map((c) => templatesIn(c.slug)).filter((l) => l.length > 0);
-// Round 1: har occasion se pehla template.
-for (const l of lists) if (picked.length < 6 && l[0]) picked.push(l[0]);
-// Round 2: bade occasions se baaki templates, jab tak 6 na ho jayein.
-for (const l of [...lists].sort((a, b) => b.length - a.length))
-  for (const t of l) if (picked.length < 6 && !picked.includes(t)) picked.push(t);
+const picked: CatalogTemplate[] = pickGrid(categories, templates, 6);
 
 // ---------------------------------------------------------------------
 // SECTION 6: Features (har page mein kya milta hai)
 // Yahan sirf wahi likho jo templates sach mein karte hain (jhooth nahi).
 // t = title, d = description.
 // ---------------------------------------------------------------------
-const features = [
-  { t: "Background music", d: "A soft track plays on your page, with a button so guests can switch it off." },
-  { t: "Photo gallery", d: "Your photos in a clean gallery that opens beautifully on every phone." },
-  { t: "Countdown timer", d: "Count down the days, hours and minutes to the big day." },
-  { t: "Private link", d: "A long private link you share yourself. You can ask for a password too." },
-  { t: "English and Hindi", d: "Your page can be written in English, Hindi or both." },
-  { t: "Free changes", d: "Send corrections any time. Each change is done within 24 hours." },
-];
+const features = FEATURES; // text lib/home-copy.ts mein hai
 
 // SECTION 7: "How it works" ke 4 steps. t = step ka text, b = chhota badge.
-const steps = [
-  { t: "Pick a template and send your name and WhatsApp number.", b: "WhatsApp concierge" },
-  { t: "We message you. You send names, events and photos.", b: "English or Hindi" },
-  { t: "We show a preview, usually within 24 hours.", b: "24h turnaround" },
-  { t: "You approve, pay and share your link.", b: "Pay after approval" },
-];
+const steps = STEPS; // text lib/home-copy.ts mein hai
 
 // ---------------------------------------------------------------------
 // SECTION 10: Journal (blog)
@@ -153,10 +145,7 @@ const journal = posts
   .filter((p) => p.lang === "en")
   .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
   .slice(0, 4)
-  .map((p) => ({
-    ...p,
-    mins: Math.max(1, Math.round(p.body.replace(/<[^>]*>/g, " ").split(/\s+/).filter(Boolean).length / 200)),
-  }));
+  .map((p) => ({ ...p, mins: readMinutes(p.body), topicName: topicLabel(p.topic) }));
 
 // WhatsApp button ka shuruaati link (baad mein JS occasion ke hisaab se badalta hai).
 const waDefault = whatsappHref("Hello, I would like to build a celebration page.");
@@ -247,6 +236,7 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
                 <span class="lx-dn">{d.name}</span>
                 <span class="lx-dline">{d.line}</span>
                 <span class="lx-dintro">{d.intro}</span>
+                {d.includes && <span class="lx-dinc">{d.includes}</span>}
                 <span class="lx-dgo">Explore <span aria-hidden="true">→</span></span>
               </span>
               {/* Daayen: template ki photo; photo na ho to naam ka pehla akshar */}
@@ -391,7 +381,7 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
           {journal.map((p) => (
             <a class="lx-post" href={`/blog/${p.topic}/${p.slug}/`}>
               <span class="lx-pc">{p.coverImage ? <img src={p.coverImage} alt={p.coverAlt} width="800" height="500" loading="lazy" decoding="async" /> : <span class="lx-dfb" aria-hidden="true">{p.title.charAt(0)}</span>}</span>
-              <span class="lx-pm2">{p.topic.replace(/-/g, " ")} · {p.mins} min read</span>
+              <span class="lx-pm2">{p.topicName} · {p.mins} min read</span>
               <span class="lx-pt">{p.title}</span>
               <span class="lx-pe">{p.excerpt}</span>
               <span class="lx-pr">Read article <span aria-hidden="true">→</span></span>

@@ -30,6 +30,7 @@
   --deep: #a97f49;
   --line: rgba(28, 25, 23, 0.09); /* patli border line */
   --font-head: "Playfair Display", "Noto Serif Devanagari", Georgia, serif; /* heading ka font */
+  --font-body: "Plus Jakarta Sans", Inter, "Noto Sans Devanagari", system-ui, sans-serif; /* body ka font (file na ho to system font) */
   --h1: 52px; /* bada heading */
   --h2: 34px; /* section heading */
   --section-pad: 76px; /* har section ke upar-neeche ki jagah */
@@ -539,6 +540,12 @@
   font-size: 15px;
   line-height: 1.55;
 }
+.lx-dinc {
+  font-size: 13px;
+  color: var(--wine2);
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
 .lx-dgo {
   font-weight: 600;
   font-size: 14px;
@@ -1017,7 +1024,7 @@
   /* Dock phone par chhota: patli patti, chhote tab, neeche ke kone ke paas */
   .lx-dock { bottom: 10px; padding: 4px; }
   .lx-pill { top: 4px; bottom: 4px; }
-  .lx-tab { min-height: 35px; padding: 0 12px; font-size: 10px; }
+  .lx-tab { min-height: 40px; padding: 0 14px; font-size: 13px; }
   /* Fallback (jis slide par screen photo nahi): 16:9 mein 3 phone nahi samaate,
      isliye phone par sirf text beech mein dikhta hai. Screen photo lagte hi yeh hissa kaam ka nahi rehta. */
   .lx-noimg .lx-fan { display: none; }
