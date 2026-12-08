@@ -285,3 +285,87 @@ const queue = () => {
 window.addEventListener("scroll", queue, { passive: true });
 window.addEventListener("resize", queue, { passive: true });
 frame(); // page khulte hi ek baar chala do
+
+// ---------------------------------------------------------------------
+// 7) OCCASION DECK (dost ke design wala "card hat ke agla dikhe" effect)
+// Section ke andar sticky "stage" mein saare cards ek ke upar rakhe hain. Scroll badhne par upar wala card
+// thoda upar jaake halka hota hai (opacity kam) aur neeche wala saamne aa jaata hai.
+// Sirf transform/opacity badalte hain (CSSOM; inline attribute nahi), isliye CSP ka niyam nahi tootta.
+// JS na chale / motion kam setting / screen chhoti ho to cards seedhi list rehte hain.
+// ---------------------------------------------------------------------
+const deckRoot = document.querySelector<HTMLElement>("[data-deck]");
+if (deckRoot && !reduce) {
+  const dcards = [...deckRoot.querySelectorAll<HTMLElement>(".lx-dc")];
+  const TOP = 96; // navbar ke neeche kitni jagah chhodni hai (px)
+  const PEEK = 3; // neeche wale card ki kitni jhalak (px)
+  const DWELL = 0.22; // har card thodi der tikta hai
+  let live = false;
+  let stepPx = 400; // ek card hatne ke liye kitna scroll (px)
+  const cl = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+  const sm = (t: number) => t * t * (3 - 2 * t);
+
+  const reset = () => {
+    live = false;
+    deckRoot.classList.remove("is-live");
+    deckRoot.style.removeProperty("height");
+    deckRoot.style.removeProperty("--deck-h");
+    for (const c of dcards) {
+      c.style.removeProperty("transform");
+      c.style.removeProperty("opacity");
+      c.style.removeProperty("z-index");
+      c.classList.remove("is-active");
+    }
+  };
+  const paintDeck = () => {
+    if (!live) return;
+    const raw = cl((TOP - deckRoot.getBoundingClientRect().top) / stepPx, 0, dcards.length - 1);
+    const base = Math.floor(raw);
+    const eased = base + sm(cl((raw - base - DWELL) / (1 - 2 * DWELL), 0, 1));
+    dcards.forEach((card, i) => {
+      const d = i - eased;
+      if (d >= 0) {
+        card.style.transform = `translate3d(0, ${Math.min(d, 3) * PEEK}px, 0)`;
+        card.style.opacity = "1";
+      } else {
+        const t = cl(-d, 0, 1);
+        card.style.transform = `translate3d(0, ${-t * 48}px, 0) scale(${1 - t * 0.03})`;
+        card.style.opacity = String(1 - t);
+      }
+      card.style.zIndex = String(dcards.length - i);
+      card.classList.toggle("is-active", Math.abs(d) < 0.02);
+    });
+  };
+  const measureDeck = () => {
+    reset();
+    const h = Math.max(...dcards.map((c) => c.offsetHeight));
+    // Card screen mein na aaye (bahut chhoti screen) to effect band, seedhi list rehne do.
+    if (dcards.length < 2 || h + TOP + 40 > window.innerHeight) return;
+    stepPx = cl(window.innerHeight * 0.55, 260, 460);
+    deckRoot.style.setProperty("--deck-h", `${h}px`);
+    deckRoot.style.height = `${h + 3 * PEEK + (dcards.length - 1) * stepPx + 40}px`;
+    deckRoot.classList.add("is-live");
+    live = true;
+    paintDeck();
+  };
+  // Keyboard (Tab) se band card par aao to page us card tak scroll ho jaye.
+  deckRoot.addEventListener("focusin", (e) => {
+    if (!live || !(e.target instanceof HTMLElement)) return;
+    const card = e.target.closest<HTMLElement>(".lx-dc");
+    const i = card ? dcards.indexOf(card) : -1;
+    if (i < 0 || card?.classList.contains("is-active")) return;
+    window.scrollTo({ top: window.scrollY + deckRoot.getBoundingClientRect().top - TOP + i * stepPx });
+  });
+  let deckTick = false;
+  const deckFrame = () => {
+    if (deckTick) return;
+    deckTick = true;
+    requestAnimationFrame(() => {
+      deckTick = false;
+      paintDeck();
+    });
+  };
+  window.addEventListener("scroll", deckFrame, { passive: true });
+  window.addEventListener("resize", measureDeck);
+  document.fonts?.ready.then(measureDeck);
+  measureDeck();
+}

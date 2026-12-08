@@ -103,19 +103,18 @@ const deck = categories.slice(0, 6).map((c, i) => {
   const list = templatesIn(c.slug); // is occasion ke saare templates
   // Sirf wahi prices lo jo hain (null hata do), phir sabse kam price nikalenge.
   const prices = list.map((t) => t.startingPrice).filter((p): p is number => p !== null);
-  const note =
-    list.length === 0 ? "Coming soon" : `${list.length} ${list.length === 1 ? "template" : "templates"}`;
-  const from = prices.length > 0 ? ` · from ₹${Math.min(...prices).toLocaleString("en-IN")}` : "";
-  return {
-    i,
-    slug: c.slug,
-    name: c.name.en,
-    intro: occasionBlurb(c.intro.en),
-    line: `${note}${from}`,
-    // "Photo gallery · Music · Countdown": manifest se padha, sirf jo sach mein hai
-    includes: includesFor(list).join(" · "),
-    shot: list[0]?.previews[0] ?? "",
-  };
+  const includes = includesFor(list);
+  // facts = card ke daayen "dabbe" ki rows (k = naam, v = value). Sab data se aata hai, kuch hardcode nahi.
+  const facts: { k: string; v: string }[] = [];
+  if (list.length > 0) {
+    facts.push({ k: "Templates", v: `${list.length} ready` });
+    facts.push({ k: "Starts at", v: prices.length > 0 ? `₹${Math.min(...prices).toLocaleString("en-IN")}` : "Ask us" });
+    if (includes.length > 0) facts.push({ k: "Includes", v: includes.join(" · ") });
+  } else {
+    facts.push({ k: "Templates", v: "Coming soon" });
+    facts.push({ k: "Want it sooner?", v: "Tell us what you need" });
+  }
+  return { i, num: `0${i + 1}`, slug: c.slug, name: c.name.en, intro: occasionBlurb(c.intro.en), facts };
 });
 
 // ---------------------------------------------------------------------
@@ -221,30 +220,36 @@ const waDefault = whatsappHref("Hello, I would like to build a celebration page.
   </section>
 
   {/* ============ SECTION 4: OCCASIONS (stack of cards) ============
-      Har occasion ek bada card. Scroll karne par cards ek ke upar ek chipakte (sticky) hain
-      aur neeche wale card ki thodi si jhalak upar dikhti hai. Click par us occasion ke templates khulte hain.
-      d0..d5 class se CSS har card ko thoda alag "top" deti hai (jhalak ke liye). */}
+      Har occasion ek bada card. Cards ek ke upar ek rakhe hain (neeche wale ki 3px jhalak dikhti hai);
+      scroll karne par upar wala card hat jaata hai aur agla dikhta hai (home-lux.ts ka initDeck). Click par us occasion ke templates khulte hain. */}
   <section class="lx-sec" id="categories">
     <div class="wrap">
       <div class="lx-sh"><div class="lx-over">Occasions</div><h2>Choose your occasion</h2></div>
       {deck.length > 0 ? (
         <div class="lx-deck" data-deck>
-          {deck.map((d) => (
-            <a class={`lx-dc d${d.i}`} href={`/templates/${d.slug}/`} data-dcard>
-              {/* Baayen: text */}
-              <span class="lx-dl">
-                <span class="lx-dn">{d.name}</span>
-                <span class="lx-dline">{d.line}</span>
-                <span class="lx-dintro">{d.intro}</span>
-                {d.includes && <span class="lx-dinc">{d.includes}</span>}
-                <span class="lx-dgo">Explore <span aria-hidden="true">→</span></span>
-              </span>
-              {/* Daayen: template ki photo; photo na ho to naam ka pehla akshar */}
-              <span class="lx-dr">
-                {d.shot ? <img src={d.shot} alt="" width="390" height="700" loading="lazy" decoding="async" /> : <span class="lx-dfb" aria-hidden="true">{d.name.charAt(0)}</span>}
-              </span>
-            </a>
-          ))}
+          <div class="lx-dstage">
+            <ol class="lx-dlist">
+              {deck.map((d) => (
+                <li class="lx-dc">
+                  <a class="lx-dlink" href={`/templates/${d.slug}/`}>
+                    {/* Baayen: number, naam, chhota intro */}
+                    <span class="lx-dl">
+                      <span class="lx-dnum">{d.num}</span>
+                      <span class="lx-dn">{d.name}</span>
+                      <span class="lx-dintro">{d.intro}</span>
+                    </span>
+                    {/* Daayen: facts ka dabba + button */}
+                    <span class="lx-dr">
+                      <dl class="lx-facts">
+                        {d.facts.map((f) => <div class="lx-frow"><dt>{f.k}</dt><dd>{f.v}</dd></div>)}
+                      </dl>
+                      <span class="lx-dgo">Explore {d.name} <span aria-hidden="true">→</span></span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       ) : (
         <p class="lx-empty">Occasions are coming soon. <a class="lx-link" href="/templates/">See all templates</a></p>

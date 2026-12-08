@@ -491,98 +491,124 @@
 .lx-deck {
   max-width: 900px;
   margin: 0 auto;
-  display: grid;
-  gap: 18px;
 }
-/* Ek occasion card: baayen text, daayen photo */
+/* JS na chale to cards bas ek ke neeche ek (seedhi list) */
+.lx-dlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
 .lx-dc {
-  position: sticky;
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  min-height: 250px;
-  border-radius: 26px;
-  overflow: hidden;
   background: var(--silk);
-  text-decoration: none;
-  color: inherit;
+  border-radius: 26px;
   box-shadow: 0 14px 34px -18px rgba(28, 25, 23, 0.3), 0 0 0 1px var(--line);
-  transition: box-shadow 0.25s ease;
 }
-.lx-dc:hover {
-  box-shadow: 0 22px 44px -18px rgba(28, 25, 23, 0.38), 0 0 0 1px var(--gold);
-}
-/* d0..d5: har card ko 3px zyada "top" (navbar ke neeche se shuru) */
-.lx-dc.d0 { top: 92px; }
-.lx-dc.d1 { top: 95px; }
-.lx-dc.d2 { top: 98px; }
-.lx-dc.d3 { top: 101px; }
-.lx-dc.d4 { top: 104px; }
-.lx-dc.d5 { top: 107px; }
-/* Baayen text ka hissa */
-.lx-dl {
-  padding: 34px 34px;
+/* Card ka link: baayen text, daayen facts */
+.lx-dlink {
   display: grid;
-  align-content: center;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 32px;
+  min-height: 250px;
+  padding: 32px 36px;
+  border-radius: 26px;
+  color: inherit;
+  text-decoration: none;
 }
-.lx-dn {
-  font: 600 30px/1.1 var(--font-head);
-  letter-spacing: -0.02em;
+.lx-dlink:hover { text-decoration: none; }
+.lx-dl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
 }
-.lx-dline {
-  font: 600 12px/1 var(--font-body);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+.lx-dnum {
+  font: 500 15px/1 var(--font-head);
+  letter-spacing: 0.04em;
   color: var(--gold2);
 }
+.lx-dn {
+  font: 600 clamp(30px, 4vw, 40px)/1.1 var(--font-head);
+  letter-spacing: -0.02em;
+}
 .lx-dintro {
+  max-width: 420px;
   color: var(--muted);
   font-size: 15px;
-  line-height: 1.55;
-}
-.lx-dinc {
-  font-size: 13px;
-  color: var(--wine2);
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
-.lx-dgo {
-  font-weight: 600;
-  font-size: 14px;
-  margin-top: 6px;
-}
-/* Daayen photo wala hissa: champagne background par phone ka screenshot upar se chipka hua */
-.lx-dr {
-  background: linear-gradient(135deg, #f7ead8, #efdcc0);
-  display: block;
+  line-height: 1.7;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.lx-dr {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+.lx-facts {
+  margin: 0;
+  padding: 4px 20px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.lx-frow {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.lx-frow:last-child { border-bottom: 0; }
+.lx-frow dt { flex: none; color: var(--muted); }
+.lx-frow dd { margin: 0; text-align: right; font-weight: 500; }
+.lx-dgo {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--wine);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.2s ease;
+}
+.lx-dlink:hover .lx-dgo { background: var(--gold2); }
+/* JS chalne par: cards ek jagah par ek ke upar rakhe jaate hain, scroll se upar wala hat-ta hai.
+   --deck-h (card ki unchai) JS set karta hai. */
+.lx-deck.is-live { position: relative; }
+.lx-deck.is-live .lx-dstage {
+  position: sticky;
+  top: 96px;
+  height: var(--deck-h);
+}
+.lx-deck.is-live .lx-dlist {
+  display: block;
   position: relative;
+  height: 100%;
 }
-.lx-dr img {
+.lx-deck.is-live .lx-dc {
   position: absolute;
-  top: 18px;
-  left: 50%;
-  width: 56%;
-  transform: translateX(-50%);
-  border-radius: 18px 18px 0 0;
-  box-shadow: 0 16px 30px -10px rgba(28, 25, 23, 0.35);
+  inset: 0 0 auto 0;
+  height: var(--deck-h);
+  pointer-events: none;
+  will-change: transform, opacity;
 }
-.lx-dr .lx-dfb {
-  position: absolute;
-  inset: 0;
-  background: none;
-}
-/* Phone par: text upar, photo neeche (ek kolum) */
+.lx-deck.is-live .lx-dc.is-active { pointer-events: auto; }
+.lx-deck.is-live .lx-dlink { height: 100%; }
+/* Phone par: text upar, facts neeche */
 @media (max-width: 720px) {
-  .lx-dc { grid-template-columns: 1fr; min-height: 0; }
-  .lx-dl { padding: 22px 22px 8px; }
-  .lx-dr { height: 150px; }
-  .lx-dc.d0 { top: 76px; }
-  .lx-dc.d1 { top: 79px; }
-  .lx-dc.d2 { top: 82px; }
-  .lx-dc.d3 { top: 85px; }
-  .lx-dc.d4 { top: 88px; }
-  .lx-dc.d5 { top: 91px; }
+  .lx-dlink { grid-template-columns: 1fr; gap: 18px; padding: 22px; min-height: 0; }
+  .lx-deck.is-live .lx-dstage { top: 76px; }
 }
 
 /* =====================================================================
@@ -1043,4 +1069,13 @@
   .lx-bg-img { transform: none; }
   .lx-cinema { transition: none; }
   .lx-ci img { transform: none; }
+}
+
+/* Homepage par card/slide/post par hover karne se text ke neeche underline nahi aana chahiye */
+.theme-lux .lx-dlink:hover,
+.theme-lux .lx-card:hover,
+.theme-lux .lx-post:hover,
+.theme-lux .lx-slide:hover,
+.theme-lux .lx-btn:hover {
+  text-decoration: none;
 }
