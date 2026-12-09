@@ -1,5 +1,6 @@
 import { escapeAttr, escapeHtml } from "@utsav/shared";
 
+// Platform se milne wale input data ka structure
 export interface RenderInput {
   data: Record<string, unknown>;
   media: Record<string, { displayPath: string; thumbPath: string; alt: string; width: number; height: number }>;
@@ -7,20 +8,25 @@ export interface RenderInput {
   ctx: { siteId: string; buildTime: string; templateVersion: string };
 }
 
+// Har ek social ya contact button ka data model
 interface LinkItem {
   platform: "instagram" | "facebook" | "whatsapp" | "youtube" | "call" | "custom";
   label: string;
   value: string;
 }
 
+// Helper: Kisi bhi unknown input ko safe trimmed string mein badalta hai
 function cleanStr(val: unknown): string {
   return typeof val === "string" ? val.trim() : "";
 }
 
+// Helper: CSP rule ke mutabik HTML output mein http/https protocol nahi hona chahiye,
+// isliye protocol hata kar clean domain/handle store karte hain (browser JS baad mein jod dega)
 function stripProtocol(raw: string): string {
   return raw.replace(/^https?:\/\//i, "").trim();
 }
 
+// Helper: Har platform ke liye crisp inline SVG icon
 function getSvgIcon(platform: LinkItem["platform"]): string {
   switch (platform) {
     case "instagram":
@@ -38,13 +44,24 @@ function getSvgIcon(platform: LinkItem["platform"]): string {
   }
 }
 
+// Main render function: Customer ka data le kar complete HTML string return karta hai
 export function render(input: RenderInput): Record<string, string> {
   const { data, media, lang, ctx } = input;
+
+  // 1. Basic profile details aur 16:9 banner photo nikalna
   const title = cleanStr(data.title) || (lang === "hi" ? "प्रोफ़ाइल कार्ड" : "Profile Card");
   const subtitle = cleanStr(data.subtitle);
   const bannerId = cleanStr(data.banner);
   const banner = bannerId ? media[bannerId] : undefined;
 
+  // 2. Banner ko press & hold ya hover karne par typing animation mein dikhne wala instruction text
+  const defaultInstruction =
+    lang === "hi"
+      ? "सीधे जुड़ने के लिए नीचे किसी भी लिंक पर टैप करें।"
+      : "Tap any link below to connect directly.";
+  const instructionText = cleanStr(data.instruction) || defaultInstruction;
+
+  // 3. Language (English / Hindi) ke hisaab se button labels
   const labels = {
     instagram: lang === "hi" ? "इंस्टाग्राम" : "Instagram",
     facebook: lang === "hi" ? "फ़ेसबुक" : "Facebook",
@@ -54,6 +71,7 @@ export function render(input: RenderInput): Record<string, string> {
     custom: lang === "hi" ? "वेबसाइट" : "Website"
   };
 
+  // 4. Sirf wahi links list mein add honge jo customer ne bhare hain (khali links automatically hide rahenge)
   const links: LinkItem[] = [];
 
   const ig = stripProtocol(cleanStr(data.instagram));
@@ -77,11 +95,12 @@ export function render(input: RenderInput): Record<string, string> {
     links.push({ platform: "custom", label: customLabel, value: customUrl });
   }
 
-  // Enforce strict maximum of 5 links
+  // 5. Strict limit: Maximum 5 links hi card mein render honge
   const visibleLinks = links.slice(0, 5);
   const count = visibleLinks.length;
   const base = `/_t/glass-connect/${ctx.templateVersion}`;
 
+  // 6. Agar banner photo upload nahi hai tab bhi fallback screen cleanly render hogi
   const bannerMediaHtml = banner
     ? `<img src="${escapeAttr(banner.displayPath)}" alt="${escapeAttr(banner.alt || title)}" width="${Number(banner.width) || 1280}" height="${Number(banner.height) || 720}">`
     : `<div class="banner-fallback" aria-hidden="true"></div>`;
@@ -92,6 +111,7 @@ export function render(input: RenderInput): Record<string, string> {
 
   const arrowSvg = `<svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>`;
 
+  // 7. Har link button ko index class (item-idx-0..4) ke saath render karna (stagger animation ke liye)
   const linksHtml = visibleLinks
     .map((item, idx) => {
       const sanitizedPhone = item.value.replace(/[^+\d]/g, "");
@@ -105,6 +125,9 @@ export function render(input: RenderInput): Record<string, string> {
       ? `<div class="card-body"><nav class="links-list" aria-label="${escapeAttr(lang === "hi" ? "सोशल और संपर्क लिंक" : "Social and Contact Links")}">${linksHtml}</nav></div>`
       : "";
 
+  const holdBadgeText = lang === "hi" ? "निर्देश देखने के लिए होल्ड करें" : "Hold or hover for info";
+
+  // 8. Final valid HTML document (CSP-safe: koi inline script ya style attribute nahi)
   const html = `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -117,13 +140,21 @@ export function render(input: RenderInput): Record<string, string> {
 <body>
 <main class="viewport-stage">
 <article class="profile-card links-count-${count}">
-<div class="banner-screen">
+<div class="banner-screen" id="bannerScreen" tabindex="0" role="region" aria-label="${escapeAttr(title)}" data-instruction="${escapeAttr(instructionText)}">
 ${bannerMediaHtml}
+<span class="hold-hint-pill" aria-hidden="true">${escapeHtml(holdBadgeText)}</span>
 <div class="banner-overlay">
 <div class="banner-text">
 <h1 class="profile-title">${escapeHtml(title)}</h1>
 ${subtitleHtml}
 </div>
+</div>
+<div class="instruction-popover" id="instructionPopover" aria-live="polite">
+<div class="instruction-header">
+<span class="instruction-dot" aria-hidden="true"></span>
+<span class="instruction-tag">${escapeHtml(lang === "hi" ? "निर्देश" : "INFO")}</span>
+</div>
+<p class="instruction-typing-line"><span id="typingOutput"></span><span class="typing-cursor" aria-hidden="true"></span></p>
 </div>
 </div>
 ${bodySection}
