@@ -1,0 +1,14 @@
+{
+  "slug": "special-edition",
+  "name": {
+    "en": "Special Edition",
+    "hi": "स्पेशल एडिशन"
+  },
+  "intro": {
+    "en": "One-of-a-kind celebration pages for the moments that are not a birthday, an anniversary or a baby. New Year with friends, and more to come.",
+    "hi": "उन ख़ास मौकों के लिए अलग तरह के पेज जो जन्मदिन, सालगिरह या बेबी से अलग हैं। दोस्तों के साथ नया साल, और भी आने वाले हैं।"
+  },
+  "sortOrder": 4,
+  "coverImage": "cover.webp",
+  "status": "active"
+}
